@@ -1,0 +1,5 @@
+place_id,title,category,complete_address,address,phone,website,emails,review_count,review_rating,link
+dx-101,Marina Smile Dental Clinic,Dental clinic,"{""city"": ""Dubai""}",Dubai,+971 4 000 0101,https://marinasmile.example,"[""hello@marinasmile.example""]",640,4.8,https://maps.google.com/?cid=demo-dx-101
+dx-102,Pearl Bright Dental Centre,Dental clinic,"{""city"": ""Dubai""}",Dubai,+971 4 000 0102,https://pearlbright.example,,215,4.7,https://maps.google.com/?cid=demo-dx-102
+dx-103,Jumeirah Family Dentists,Dental clinic,"{""city"": ""Dubai""}",Dubai,+971 4 000 0103,https://jfd.example,"[""care@jfd.example""]",58,4.4,https://maps.google.com/?cid=demo-dx-103
+dx-104,Al Noor Dental,Dental clinic,"{""city"": ""Dubai""}",Dubai,,https://alnoordental.example,,140,4.2,https://maps.google.com/?cid=demo-dx-104

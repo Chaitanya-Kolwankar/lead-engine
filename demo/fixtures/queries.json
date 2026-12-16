@@ -1,0 +1,33 @@
+[
+ {
+  "query": "resorts in Ganpatipule",
+  "lastRun": "",
+  "csv": "csv/q1.csv"
+ },
+ {
+  "query": "dental clinics in Dubai",
+  "lastRun": "",
+  "csv": "csv/q2.csv"
+ },
+ {
+  "query": "physiotherapy clinics in Manchester",
+  "lastRun": "",
+  "csv": "csv/q3.csv"
+ },
+ {
+  "query": "coaching classes in Ratnagiri",
+  "lastRun": "2026-12-09",
+  "csv": "csv/q4.csv"
+ },
+ {
+  "query": "plumbers in Austin",
+  "lastRun": "2026-12-09",
+  "csv": "csv/q5.csv"
+ },
+ {
+  "query": "banquet halls in Chiplun",
+  "lastRun": "2026-12-15",
+  "csv": null,
+  "failed": true
+ }
+]

@@ -108,3 +108,15 @@ Keyword search misses some advertisers — that's fine; the ones it finds are yo
 > "Namaskar, I'm Chaitanya from Chiplun. I saw your Instagram ad for [business] — it sends people straight to WhatsApp. A simple page with your rooms/services, photos, prices and a booking button would turn more of those clicks into customers, so you get more from what you already spend. Can I WhatsApp you a sample?"
 
 Call these first, every day.
+
+---
+
+## Optional: agent, run log and dashboard
+
+These are off unless you turn them on. The daily flow above works without them.
+
+1. Add tabs `RunLog`, `Errors` and `AgentReview` to the sheet (header rows are in README.md, "Run it for real").
+2. `cp .env.example .env` and set `LEAD_ENGINE_SHEET_ID`.
+3. Build and import the agent workflow, **publish it**, then rebuild the main workflow with `--runlog --agent <agent id>`.
+4. Dashboard: `npm install && npm run check`, then `cd dashboard && npm install && npm run dev`. For your real data: `node tools/export-sheet.mjs` first.
+5. Day-to-day use: see `docs/TRAINING.md`.

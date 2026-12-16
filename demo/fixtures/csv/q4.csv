@@ -1,0 +1,4 @@
+place_id,title,category,complete_address,address,phone,website,emails,review_count,review_rating,link
+rt-301,Shree Samarth Science Academy,Coaching center,"{""city"": ""Ratnagiri""}",Ratnagiri,+91 90000 30001,https://samarthacademy.example,,156,4.6,https://maps.google.com/?cid=demo-rt-301
+rt-302,Pathfinder JEE Classes,Coaching center,"{""city"": ""Ratnagiri""}",Ratnagiri,+91 90000 30002,,,64,4.4,https://maps.google.com/?cid=demo-rt-302
+rt-303,Bright Minds Tuition,Tutoring service,"{""city"": ""Ratnagiri""}",Ratnagiri,+91 90000 30003,,,31,4.9,https://maps.google.com/?cid=demo-rt-303

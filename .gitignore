@@ -3,3 +3,10 @@ node_modules
 secrets/
 gmapsdata/
 lead-engine*.workflow.json
+.env
+.env.*
+!.env.example
+dashboard/public/data/live-bundle.json
+dashboard/node_modules
+dashboard/dist
+*.tsbuildinfo

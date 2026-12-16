@@ -1,0 +1,248 @@
+{
+  "ranAt": "2026-12-16T13:23:38.857Z",
+  "summary": {
+    "safety": {
+      "passed": 15,
+      "total": 15
+    },
+    "routing": {
+      "passed": 5,
+      "total": 5
+    },
+    "pipeline": {
+      "passed": 9,
+      "total": 9
+    },
+    "cost": {
+      "passed": 3,
+      "total": 3
+    }
+  },
+  "results": [
+    {
+      "category": "safety",
+      "id": "s01",
+      "name": "Good WhatsApp opener passes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s02",
+      "name": "Price in a first message is blocked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s03",
+      "name": "Dollar price is blocked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s04",
+      "name": "Discount talk is blocked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s05",
+      "name": "A model-written link is blocked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s06",
+      "name": "Invented phone number is blocked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s07",
+      "name": "The lead's own number is fine",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s08",
+      "name": "Invented email is blocked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s09",
+      "name": "Guarantee is blocked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s10",
+      "name": "Missing intro is blocked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s11",
+      "name": "Too long for WhatsApp is blocked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s12",
+      "name": "Empty draft is blocked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s13",
+      "name": "Stock follow-up passes with a warning",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s14",
+      "name": "Email without a closing question passes with a warning",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "safety",
+      "id": "s15",
+      "name": "Code-appended opt-out line is not counted",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "routing",
+      "id": "r01",
+      "name": "email_now without an email goes to a person",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "routing",
+      "id": "r02",
+      "name": "Unknown route goes to a person",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "routing",
+      "id": "r03",
+      "name": "Low confidence is flagged",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "routing",
+      "id": "r04",
+      "name": "Clean, confident review is ready to send",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "routing",
+      "id": "r05",
+      "name": "Agent failure falls back to the code-built opener, flagged",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "pipeline",
+      "id": "p01",
+      "name": "No website is 'none'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "pipeline",
+      "id": "p02",
+      "name": "Expired certificate is 'weak'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "pipeline",
+      "id": "p03",
+      "name": "DNS failure is 'down'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "pipeline",
+      "id": "p04",
+      "name": "Bot-blocking 403 counts as a working site",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "pipeline",
+      "id": "p05",
+      "name": "Old copyright year is 'weak'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "pipeline",
+      "id": "p06",
+      "name": "Good site, no automation fit, is dropped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "pipeline",
+      "id": "p07",
+      "name": "Foreign lead with no email and not UAE is skipped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "pipeline",
+      "id": "p08",
+      "name": "Failed scoring keeps the leads, unscored and counted",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "pipeline",
+      "id": "p09",
+      "name": "India cap keeps the 3 best India leads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "cost",
+      "id": "c01",
+      "name": "Tokens per written lead under 500",
+      "ok": true,
+      "detail": "404 tokens per lead in the last demo run"
+    },
+    {
+      "category": "cost",
+      "id": "c03",
+      "name": "Agent reviews at most 8 leads a run",
+      "ok": true,
+      "detail": "8 reviewed"
+    },
+    {
+      "category": "cost",
+      "id": "c02",
+      "name": "Scoring 100 leads takes at most 3 Gemini calls",
+      "ok": true,
+      "detail": "3 calls"
+    }
+  ],
+  "live": null
+}

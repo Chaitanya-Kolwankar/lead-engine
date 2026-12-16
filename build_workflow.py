@@ -1,18 +1,53 @@
 #!/usr/bin/env python3
 """Builds the Lead Engine n8n workflows from template 17051's structure.
 
-Usage: python3 build_workflow.py <sheets_cred_id> <gemini_cred_id> <ntfy_topic> <error_workflow_id|-> <pick_count>
+Usage:
+  python3 build_workflow.py <sheets_cred_id> <gemini_cred_id> <ntfy_topic> <error_workflow_id|-> <pick_count>
+                            [--runlog] [--agent <agent_workflow_id>] [--out-dir DIR] [--sheet-id ID]
+
 Writes lead-engine.workflow.json and lead-engine-error.workflow.json (no secrets inside;
 credentials are referenced by n8n credential id only).
-"""
-import json
-import sys
 
-SHEET_ID = "YOUR_SHEET_ID"
+  --runlog   after each run, append one metrics row to tab RunLog (counts, tokens, errors, time saved)
+             and let the error workflow append to tab Errors. Create both tabs first (see README).
+  --agent    hand the scored leads to the "Lead Engine – Agent" sub-workflow (build_agent_workflow.py):
+             route, follow-up drafts, guardrails, CRM/Slack hand-off. A failing agent never fails the run.
+  --sheet-id the Google Sheet id; defaults to LEAD_ENGINE_SHEET_ID from the environment or .env.
+
+Without the flags the workflow is the same daily flow as before (plus the scoring fallback below).
+"""
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
 GMAPS = "http://gmaps:8080"
 GEMINI_MODEL = "gemini-3.6-flash"
 
-sheets_cred, gemini_cred, topic, error_wf, pick = sys.argv[1:6]
+
+def load_env(path=Path(__file__).with_name(".env")):
+    """Tiny .env reader (KEY=value lines), so the sheet id stays out of git."""
+    if path.exists():
+        for line in path.read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+load_env()
+ap = argparse.ArgumentParser(description="Build the Lead Engine n8n workflows")
+ap.add_argument("sheets_cred"); ap.add_argument("gemini_cred"); ap.add_argument("topic")
+ap.add_argument("error_wf"); ap.add_argument("pick")
+ap.add_argument("--runlog", action="store_true")
+ap.add_argument("--agent", default="")
+ap.add_argument("--out-dir", default=".")
+ap.add_argument("--sheet-id", default=os.environ.get("LEAD_ENGINE_SHEET_ID", ""))
+args = ap.parse_args()
+if not args.sheet_id:
+    sys.exit("Set LEAD_ENGINE_SHEET_ID in .env (or pass --sheet-id)")
+SHEET_ID = args.sheet_id
+sheets_cred, gemini_cred, topic, error_wf, pick = args.sheets_cred, args.gemini_cred, args.topic, args.error_wf, args.pick
 SHEETS_CRED = {"googleApi": {"id": sheets_cred, "name": "Lead Engine Service Account"}}
 GEMINI_CRED = {"googlePalmApi": {"id": gemini_cred, "name": "Lead Engine Gemini"}}
 
@@ -72,7 +107,7 @@ const today = $now.setZone('Asia/Kolkata').toFormat('yyyy-MM-dd');
 const last = String($input.first().json.values?.[0]?.[0] ?? '').trim();
 const fromWebhook = $('Webhook').isExecuted;
 if (fromWebhook && last === today) return [];
-return [{ json: { today, fromWebhook, lastRunDate: last } }];
+return [{ json: { today, fromWebhook, lastRunDate: last, startedAt: Date.now() } }];
 """})
 link("Read Settings", "Run Guard")
 
@@ -326,20 +361,26 @@ node("Score and Rank Leads", "n8n-nodes-base.httpRequest", 4.2, {
     "sendBody": True, "specifyBody": "json",
     "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: " + PROMPT + " }] }], generationConfig: { responseMimeType: 'application/json' } }) }}",
     "options": {"timeout": 120000}}, GEMINI_CRED,
-    retryOnFail=True, maxTries=3, waitBetweenTries=5000, y=120)
+    retryOnFail=True, maxTries=3, waitBetweenTries=5000, onError="continueRegularOutput", y=120)
 link("Any New Leads?", "Batch Leads", out=0)
 link("Batch Leads", "Score and Rank Leads")
 
 node("Prepare Scored Leads", "n8n-nodes-base.code", 2, {"jsCode": r"""
 // Merge Gemini {score, reason, opener} from every batch into the leads by placeId and build Leads rows.
+// A failed or unparseable batch never fails the run: its leads are still written, unscored,
+// with a reason that says so, and the RunLog counts the failure.
 const scored = [];
+let scoreErrors = 0;
 for (const item of $input.all()) {
+  if (item.json.error) { scoreErrors++; continue; }
   const parts = item.json.candidates?.[0]?.content?.parts || [];
   const text = parts.filter(p => !p.thought).map(p => p.text || '').join('').replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
-  if (!text) continue;
-  let arr = JSON.parse(text);
-  if (!Array.isArray(arr)) arr = arr.leads || [arr];
-  scored.push(...arr);
+  if (!text) { scoreErrors++; continue; }
+  try {
+    let arr = JSON.parse(text);
+    if (!Array.isArray(arr)) arr = arr.leads || [arr];
+    scored.push(...arr.filter(x => x && x.placeId));
+  } catch (e) { scoreErrors++; }
 }
 const OPT_OUT = "If this isn't relevant, just reply 'no' and I won't follow up.";
 const PORTFOLIO = 'https://chaitanya-kolwankar.pages.dev/';
@@ -351,7 +392,8 @@ const cell = c => `INDIRECT("${c}"&ROW())`;
 const adsCountry = p => p.startsWith('+91') ? 'IN' : p.startsWith('+971') ? 'AE' : p.startsWith('+44') ? 'GB' : p.startsWith('+1') ? 'US' : 'ALL';
 return $('Classify Website').first().json.leads.map(l => {
   const skip = l.reachBy === 'Skip';
-  const s = skip ? { reason: 'Skipped: foreign lead with no email and not UAE (no channel)' } : (byId.get(String(l.placeId)) || {});
+  const s = skip ? { reason: 'Skipped: foreign lead with no email and not UAE (no channel)' }
+    : (byId.get(String(l.placeId)) || { reason: 'Not scored (AI step failed), review by hand' });
   const score = Math.max(1, Math.min(10, Math.round(Number(s.score)))) || '';
   let opener = String(s.opener || '').trim();
   if (opener && !opener.includes(PORTFOLIO)) opener = l.reachBy === 'Email' ? opener + '\n\nMy work: ' + PORTFOLIO : opener + ' My work: ' + PORTFOLIO;
@@ -367,7 +409,7 @@ return $('Classify Website').first().json.leads.map(l => {
     WhatsApp: `=HYPERLINK("https://wa.me/"&REGEXREPLACE(${cell('E')},"[^0-9]","")&"?text="&ENCODEURL(${cell('M')}),"WhatsApp")`,
     CheckAds: `=HYPERLINK("https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${adsCountry(String(l.phone))}&q="&ENCODEURL(${cell('B')}),"Check ads")`,
     Email: l.email ? `=HYPERLINK("mailto:"&REGEXEXTRACT(${cell('H')},"[^,\\s]+")&"?subject="&ENCODEURL("Quick idea for "&${cell('B')})&"&body="&ENCODEURL(${cell('M')}),"Email")` : '',
-    reachBy: l.reachBy,
+    reachBy: l.reachBy, scoreErrors, pitch: l.pitch, market: String(l.phone).startsWith('+91') ? 'India' : 'abroad',
   } };
 }).sort((a, b) => (Number(b.json.score) || 0) - (Number(a.json.score) || 0))
   // At most INDIA_CAP India (+91) leads per run, best score first. The rest are not written, so they can come back on a later run.
@@ -414,6 +456,67 @@ node("Update Settings lastRunDate", "n8n-nodes-base.httpRequest", 4.2, {
     "jsonBody": "={{ JSON.stringify({ values: [[ $('Run Guard').first().json.today ]] }) }}",
     "options": {}}, SHEETS_CRED, executeOnce=True, y=300)
 link("Update Queries lastRun", "Update Settings lastRunDate")
+after_settings = "Update Settings lastRunDate"
+
+# ---------- Agent hand-off (opt-in, --agent) ----------
+# The scored rows go to the "Lead Engine – Agent" sub-workflow: it reviews the top leads, routes them,
+# drafts day-3 / day-7 follow-ups, checks every draft against lib/guardrails.js and hands off to CRM/Slack.
+# onError=continue: a broken agent never costs the day's leads, it shows up in RunLog instead.
+if args.agent:
+    node("Run Lead Agent", "n8n-nodes-base.executeWorkflow", 1.2, {
+        "source": "database",
+        "workflowId": {"__rl": True, "mode": "id", "value": args.agent},
+        "mode": "once",
+        "options": {"waitForSubWorkflow": True}},
+        onError="continueRegularOutput", alwaysOutputData=True, y=60)
+    link("Prepare Scored Leads", "Run Lead Agent")
+
+# ---------- Run metrics (opt-in, --runlog) ----------
+if args.runlog:
+    node("Build Run Log", "n8n-nodes-base.code", 2, {"jsCode": r"""
+// One row per run in tab RunLog: what came in, what got through each step, what it cost, what failed.
+const g = $('Run Guard').first().json;
+const ran = n => { try { return $(n).isExecuted; } catch (e) { return false; } };
+const all = n => ran(n) ? $(n).all().map(i => i.json) : [];
+const loop = ran('Loop Over Queries') ? $('Loop Over Queries').all(0).map(i => i.json) : [];
+const scraped = loop.filter(l => !l._skip).length;
+const failedQueries = loop.filter(l => l._skip && l.state).length;
+const filtered = all('Filter Leads').filter(l => !l._empty).length;
+const kept = ran('Classify Website') ? $('Classify Website').first().json.leads.length : 0;
+const rows = all('Prepare Scored Leads');
+const written = rows.filter(r => r.status !== 'Dead').length;
+const scored = rows.filter(r => r.score !== '').length;
+const usage = all('Score and Rank Leads').map(r => r.usageMetadata || {});
+const tokensIn = usage.reduce((a, u) => a + (u.promptTokenCount || 0), 0);
+const tokensOut = usage.reduce((a, u) => a + (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), 0);
+const agent = all('Run Lead Agent')[0] || {};
+// Time saved: ~1 min per listing a person would open by hand + ~4 min per lead researched and written.
+const timeSavedMin = filtered * 1 + written * 4;
+const top = rows.find(r => r.status !== 'Dead');
+return [{ json: {
+  runId: String($execution.id), date: g.today, trigger: g.fromWebhook ? 'webhook' : 'manual',
+  queries: $('Pick Queries').all().length, failedQueries, scraped, filtered, kept, scored, written,
+  india: rows.filter(r => String(r.phone).startsWith("'+91")).length,
+  scoreErrors: rows[0]?.scoreErrors || 0, llmCalls: usage.length, tokensIn, tokensOut,
+  agentReviewed: agent.reviewed || 0, agentNeedsReview: agent.needsReview || 0, agentError: agent.error ? String(agent.error.message || agent.error).slice(0, 200) : '',
+  topLead: top ? String(top.name).replace(/^'/, '') + ' (' + top.score + ')' : '',
+  durationSec: Math.round((Date.now() - g.startedAt) / 1000), timeSavedMin,
+} }];
+"""}, y=300)
+    link(after_settings, "Build Run Log")
+    RUNLOG_COLS = ["runId", "date", "trigger", "queries", "failedQueries", "scraped", "filtered", "kept", "scored",
+                   "written", "india", "scoreErrors", "llmCalls", "tokensIn", "tokensOut", "agentReviewed",
+                   "agentNeedsReview", "agentError", "topLead", "durationSec", "timeSavedMin"]
+    node("Append Run Log", "n8n-nodes-base.googleSheets", 4.5, {
+        "authentication": "serviceAccount", "operation": "append",
+        "documentId": doc(), "sheetName": tab("RunLog"),
+        "columns": {"mappingMode": "defineBelow",
+                    "value": {c: "={{ $json.%s }}" % c for c in RUNLOG_COLS},
+                    "matchingColumns": [], "schema": schema(RUNLOG_COLS),
+                    "attemptToConvertTypes": False, "convertFieldsToString": False},
+        "options": {"cellFormat": "RAW"}}, SHEETS_CRED, onError="continueRegularOutput", y=300)
+    link("Build Run Log", "Append Run Log")
+    after_settings = "Append Run Log"
 
 # ---------- 7. Notify ----------
 node("Build Message", "n8n-nodes-base.code", 2, {"jsCode": r"""
@@ -422,7 +525,7 @@ if (!rows.length) return [{ json: { message: 'Lead run finished — 0 new leads'
 const top = rows[0];
 return [{ json: { message: `${rows.length} new leads — top: ${String(top.name).replace(/^'/, '')} (score ${top.score})` } }];
 """}, y=300)
-link("Update Settings lastRunDate", "Build Message")
+link(after_settings, "Build Message")
 
 node("Notify Phone", "n8n-nodes-base.httpRequest", 4.2, {
     "method": "POST", "url": f"https://ntfy.sh/{topic}",
@@ -434,19 +537,54 @@ settings = {"executionOrder": "v1", "timezone": "Asia/Kolkata"}
 if error_wf != "-":
     settings["errorWorkflow"] = error_wf
 
+# Hardening: every outside call gets a timeout; safe-to-repeat calls get retries.
+# (Create Scrape Job is a POST that starts a job, so it is not retried: a retry could start it twice.)
+RETRY_SAFE = {"Read Settings", "Get Job Status", "Download CSV", "Update Settings lastRunDate"}
+for n in nodes:
+    if n["type"] != "n8n-nodes-base.httpRequest":
+        continue
+    opts = n["parameters"].setdefault("options", {})
+    opts.setdefault("timeout", 30000)
+    if n["name"] in RETRY_SAFE:
+        n.update({"retryOnFail": True, "maxTries": 3, "waitBetweenTries": 5000})
+    if n["name"] == "Notify Phone":
+        opts["timeout"] = 10000
+        n["onError"] = "continueRegularOutput"  # a phone-notification outage never fails a finished run
+
 main = {"name": "Lead Engine", "nodes": nodes, "connections": connections, "settings": settings}
 
+err_nodes = [
+    {"parameters": {}, "name": "Error Trigger", "type": "n8n-nodes-base.errorTrigger",
+     "typeVersion": 1, "position": [0, 0]},
+    {"parameters": {"method": "POST", "url": f"https://ntfy.sh/{topic}", "sendBody": True,
+                    "contentType": "raw", "rawContentType": "text/plain",
+                    "body": "=Lead run failed at {{ $json.execution.lastNodeExecuted }}: {{ ($json.execution.error?.message || '').slice(0, 120) }}",
+                    "options": {"timeout": 10000}},
+     "name": "Notify Failure", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
+     "position": [220, 0], "onError": "continueRegularOutput"}]
+err_conn = {"Error Trigger": {"main": [[{"node": "Notify Failure", "type": "main", "index": 0}]]}}
+if args.runlog:
+    ERR_COLS = ["time", "workflow", "executionId", "node", "message", "url"]
+    err_nodes.append({"parameters": {
+        "authentication": "serviceAccount", "operation": "append",
+        "documentId": doc(), "sheetName": tab("Errors"),
+        "columns": {"mappingMode": "defineBelow", "value": {
+            "time": "={{ $now.setZone('Asia/Kolkata').toFormat('yyyy-MM-dd HH:mm') }}",
+            "workflow": "={{ $json.workflow.name }}", "executionId": "={{ $json.execution.id }}",
+            "node": "={{ $json.execution.lastNodeExecuted }}",
+            "message": "={{ ($json.execution.error?.message || '').slice(0, 300) }}",
+            "url": "={{ $json.execution.url }}"},
+            "matchingColumns": [], "schema": schema(ERR_COLS),
+            "attemptToConvertTypes": False, "convertFieldsToString": False},
+        "options": {"cellFormat": "RAW"}},
+        "name": "Log Error", "type": "n8n-nodes-base.googleSheets", "typeVersion": 4.5,
+        "position": [220, 200], "credentials": SHEETS_CRED, "onError": "continueRegularOutput"})
+    err_conn["Error Trigger"]["main"][0].append({"node": "Log Error", "type": "main", "index": 0})
 error = {"name": "Lead Engine – Error", "settings": {"executionOrder": "v1", "timezone": "Asia/Kolkata"},
-         "nodes": [
-             {"parameters": {}, "name": "Error Trigger", "type": "n8n-nodes-base.errorTrigger",
-              "typeVersion": 1, "position": [0, 0]},
-             {"parameters": {"method": "POST", "url": f"https://ntfy.sh/{topic}", "sendBody": True,
-                             "contentType": "raw", "rawContentType": "text/plain",
-                             "body": "=Lead run failed at {{ $json.execution.lastNodeExecuted }}", "options": {}},
-              "name": "Notify Failure", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-              "position": [220, 0]}],
-         "connections": {"Error Trigger": {"main": [[{"node": "Notify Failure", "type": "main", "index": 0}]]}}}
+         "nodes": err_nodes, "connections": err_conn}
 
-json.dump(main, open("lead-engine.workflow.json", "w"), indent=2, ensure_ascii=False)
-json.dump(error, open("lead-engine-error.workflow.json", "w"), indent=2, ensure_ascii=False)
+out = Path(args.out_dir)
+out.mkdir(parents=True, exist_ok=True)
+json.dump(main, open(out / "lead-engine.workflow.json", "w"), indent=2, ensure_ascii=False)
+json.dump(error, open(out / "lead-engine-error.workflow.json", "w"), indent=2, ensure_ascii=False)
 print(f"wrote {len(nodes)} nodes")

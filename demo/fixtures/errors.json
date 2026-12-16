@@ -1,0 +1,16 @@
+[
+ {
+  "time": "2026-12-09T03:42:10+05:30",
+  "workflow": "Lead Engine",
+  "executionId": "1006",
+  "node": "Score and Rank Leads",
+  "message": "The service is currently unavailable (503). Leads written unscored, marked for review."
+ },
+ {
+  "time": "2026-12-12T03:31:55+05:30",
+  "workflow": "Lead Engine",
+  "executionId": "1009",
+  "node": "Create Scrape Job",
+  "message": "connect ECONNREFUSED gmaps:8080 (scraper container was stopped)"
+ }
+]

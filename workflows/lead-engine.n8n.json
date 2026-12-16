@@ -1,0 +1,1632 @@
+{
+  "name": "Lead Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-engine",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        200
+      ],
+      "webhookId": "lead-engine"
+    },
+    {
+      "parameters": {},
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_SHEET_ID/values/Settings!B1",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleApi",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Read Settings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS_CRED",
+          "name": "Lead Engine Service Account"
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Webhook runs stop if Settings!B1 already equals today (Asia/Kolkata). Manual runs always continue.\nconst today = $now.setZone('Asia/Kolkata').toFormat('yyyy-MM-dd');\nconst last = String($input.first().json.values?.[0]?.[0] ?? '').trim();\nconst fromWebhook = $('Webhook').isExecuted;\nif (fromWebhook && last === today) return [];\nreturn [{ json: { today, fromWebhook, lastRunDate: last, startedAt: Date.now() } }];\n"
+      },
+      "name": "Run Guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Queries"
+        },
+        "options": {}
+      },
+      "name": "Read Queries",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        300
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS_CRED",
+          "name": "Lead Engine Service Account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Each run: LOCAL_PICK local queries + the rest abroad, each group by blank-then-oldest lastRun.\n// A query is local if it names a local place; anything else counts as abroad. A short group is back-filled from the other.\nconst PICK = 15, LOCAL_PICK = 1;\nconst LOCAL = /\\b(Chiplun|Ratnagiri|Dapoli|Guhagar|Khed|Ganpatipule|Lote)\\b/i;\nconst rows = $input.all().map(i => i.json)\n  .filter(r => String(r.query ?? '').trim() !== '')\n  .map(r => ({ query: String(r.query).trim(), lastRun: String(r.lastRun ?? '').trim() }));\nrows.sort((a, b) => (a.lastRun === '' ? -1 : 0) - (b.lastRun === '' ? -1 : 0) || a.lastRun.localeCompare(b.lastRun));\nconst local = rows.filter(r => LOCAL.test(r.query)), abroad = rows.filter(r => !LOCAL.test(r.query));\nconst picked = [...local.slice(0, LOCAL_PICK), ...abroad.slice(0, PICK - LOCAL_PICK)];\nfor (const r of rows) { if (picked.length >= PICK) break; if (!picked.includes(r)) picked.push(r); }\nreturn picked.map(r => ({ json: r }));\n"
+      },
+      "name": "Pick Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "name": "Loop Over Queries",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://gmaps:8080/api/v1/jobs",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.query, keywords: [$json.query], lang: 'en', zoom: 15, depth: 1, email: true, max_time: 900 }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Create Scrape Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "j1",
+              "name": "jobId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "j2",
+              "name": "query",
+              "value": "={{ $('Loop Over Queries').first().json.query }}",
+              "type": "string"
+            },
+            {
+              "id": "j3",
+              "name": "startedAt",
+              "value": "={{ $now.toMillis() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Job Info",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "name": "Wait 30s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        500
+      ],
+      "webhookId": "lead-engine-wait"
+    },
+    {
+      "parameters": {
+        "url": "=http://gmaps:8080/api/v1/jobs/{{ $('Job Info').last().json.jobId }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Get Job Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        500
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Poll every 30s; give up after 15 min per query.\nconst info = $('Job Info').last().json;\nconst j = $input.first().json;\nconst status = String(j.Status ?? j.status ?? '').toLowerCase();\nlet state = 'wait';\nif (status === 'ok') state = 'done';\nelse if (status === 'failed') state = 'failed';\nelse if (Date.now() - info.startedAt > 15 * 60 * 1000) state = 'timeout';\nreturn [{ json: { state, status, jobId: info.jobId, query: info.query } }];\n"
+      },
+      "name": "Check Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "done",
+                    "leftValue": "={{ $json.state }}",
+                    "rightValue": "done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "done"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "wait",
+                    "leftValue": "={{ $json.state }}",
+                    "rightValue": "wait",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "wait"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "give up"
+        }
+      },
+      "name": "Job Done?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2640,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://gmaps:8080/api/v1/jobs/{{ $json.jobId }}/download",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "csv"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "name": "Download CSV",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        420
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Parse gosom CSV and map to lead fields. Max 20 results per query.\nconst MAX_RESULTS = 20;\nfunction parseCsv(text) {\n  const rows = []; let row = [], f = '', q = false;\n  for (let i = 0; i < text.length; i++) {\n    const c = text[i];\n    if (q) { if (c === '\"') { if (text[i + 1] === '\"') { f += '\"'; i++; } else q = false; } else f += c; }\n    else if (c === '\"') q = true;\n    else if (c === ',') { row.push(f); f = ''; }\n    else if (c === '\\n' || c === '\\r') { if (c === '\\r' && text[i + 1] === '\\n') i++; row.push(f); rows.push(row); row = []; f = ''; }\n    else f += c;\n  }\n  if (f !== '' || row.length) { row.push(f); rows.push(row); }\n  return rows.filter(r => r.some(v => v !== ''));\n}\nfunction normPhone(p) {\n  let d = String(p || '').replace(/[^\\d+]/g, '');\n  if (!d) return '';\n  if (d.startsWith('+')) return d;\n  if (d.startsWith('00')) return '+' + d.slice(2);\n  if (d.length === 11 && d.startsWith('0')) d = d.slice(1);\n  if (d.length === 10) return '+91' + d;\n  if (d.length === 12 && d.startsWith('91')) return '+' + d;\n  return d;\n}\nfunction city(r) {\n  try { const a = JSON.parse(r.complete_address || '{}'); if (a.city) return a.city; if (a.borough) return a.borough; } catch (e) {}\n  return r.address || '';\n}\nfunction emails(v) {\n  if (!v) return '';\n  try { const a = JSON.parse(v); if (Array.isArray(a)) return a.join(', '); } catch (e) {}\n  return String(v);\n}\nconst rows = parseCsv(String($input.first().json.csv || ''));\nconst header = rows.shift() || [];\nconst query = $('Job Info').last().json.query;\nconst leads = rows.slice(0, MAX_RESULTS).map(cols => {\n  const r = Object.fromEntries(header.map((h, i) => [h.trim(), cols[i] ?? '']));\n  return { json: {\n    placeId: r.place_id, name: r.title, category: r.category, city: city(r),\n    phone: normPhone(r.phone), website: (r.website || '').trim(), email: emails(r.emails),\n    reviews: Number(r.review_count) || 0, rating: Number(r.review_rating) || 0,\n    mapsLink: r.link, query,\n  } };\n}).filter(l => l.json.placeId);\nreturn leads.length ? leads : [{ json: { _skip: true, query } }];\n"
+      },
+      "name": "Parse CSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Job failed or took longer than 15 min: skip this query, keep going.\nreturn [{ json: { _skip: true, query: $input.first().json.query, status: $input.first().json.status, state: $input.first().json.state } }];"
+      },
+      "name": "Skip Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "options": {}
+      },
+      "name": "Read Leads from Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3520,
+        200
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS_CRED",
+          "name": "Lead Engine Service Account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "leads",
+        "options": {}
+      },
+      "name": "Aggregate Existing Leads",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3740,
+        200
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Template dedupe (by placeId, within this run and against tab Leads) + filter: reviews >= 30 AND a phone number.\nconst existing = new Set(($input.first().json.leads || []).map(l => String(l.placeId || '')).filter(Boolean));\nconst seen = new Set();\nconst out = [];\nfor (const item of $('Loop Over Queries').all(0)) {\n  const l = item.json;\n  if (l._skip || !l.placeId || seen.has(l.placeId) || existing.has(l.placeId)) continue;\n  seen.add(l.placeId);\n  if (l.reviews >= 30 && l.phone) out.push({ json: l });\n}\nreturn out.length ? out : [{ json: { _empty: true } }];\n"
+      },
+      "name": "Filter Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.website ? 'https://' + $json.website.replace(/^https?:\\/\\//i, '') : '' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 10
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "name": "Website Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4180,
+        200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// websiteStatus: none | down | weak | ok. Drop ok rows unless the business fits the automation offer.\n// Output one item {leads: [...]}.\nconst AUTOMATION_FIT = /dental|clinic|hospital|physio|skin|derma|real estate|estate agent|property|builder|school|academy|coaching|classes|tuition|tutor|accountant|accounting|bookkeep|cleaning|plumb|electric|pest control/i;\nconst leads = $('Filter Leads').all();\nconst resp = $input.all();\nconst out = [];\nleads.forEach((item, i) => {\n  const l = item.json;\n  if (l._empty) return;\n  const r = resp[i]?.json || {};\n  // Website Check always fetches the https:// version of the listed site.\n  let status;\n  const code = Number(r.statusCode);\n  const server = String(r.headers?.server || '');\n  if (!l.website) status = 'none';\n  else if (r.error) {\n    // Bad/mismatched certificate, or site only works over plain http -> not HTTPS (weak). Otherwise it doesn't load (down).\n    const sslProblem = /ssl|certificate|cert_|self.signed/i.test(JSON.stringify(r.error));\n    status = (sslProblem || !/^https:\\/\\//i.test(l.website)) ? 'weak' : 'down';\n  }\n  else if ([401, 403, 429].includes(code) || (code === 503 && /cloudflare/i.test(server))) {\n    status = 'ok'; // site is up but blocks automated checks -> can't judge it, treat as fine\n  }\n  else if (!(code >= 200 && code < 300)) status = 'down';\n  else {\n    const html = String(r.body ?? r.data ?? '');\n    const years = [...html.matchAll(/(?:©|&copy;|&#169;|copyright)\\s*(?:\\d{4}\\s*[-–]\\s*)?((?:19|20)\\d{2})/gi)].map(m => Number(m[1]));\n    const oldYear = years.length > 0 && Math.max(...years) < 2023;\n    const noViewport = !/<meta[^>]+name\\s*=\\s*[\"']?viewport/i.test(html);\n    status = (noViewport || oldYear) ? 'weak' : 'ok';\n  }\n  // Good website: still keep businesses that fit the lead-response automation offer (pitch automation instead).\n  const automationFit = AUTOMATION_FIT.test(`${l.category} ${l.query}`);\n  if (status === 'ok' && !automationFit) return;\n  // reachBy: +91 -> WhatsApp; foreign with email -> Email; foreign without email: +971 (UAE) -> WhatsApp, else Skip.\n  const phone = String(l.phone);\n  const reachBy = phone.startsWith('+91') ? 'WhatsApp' : l.email ? 'Email' : phone.startsWith('+971') ? 'WhatsApp' : 'Skip';\n  out.push({ ...l, websiteStatus: status,\n    pitch: status === 'ok' ? 'automation' : 'website',\n    reachBy });\n});\nreturn [{ json: { leads: out } }];\n"
+      },
+      "name": "Classify Website",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "n1",
+              "leftValue": "={{ $json.leads.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Any New Leads?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4620,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Normally one Gemini call per run. More than 40 leads -> batches of 40 (one call each), merged in Prepare Scored Leads.\n// Skip leads (no way to reach them) are not sent to Gemini.\nconst BATCH = 40;\nconst leads = $input.first().json.leads.filter(l => l.reachBy !== 'Skip');\nconst out = [];\nfor (let i = 0; i < leads.length; i += BATCH) out.push({ json: { leads: leads.slice(i, i + BATCH) } });\nreturn out.length ? out : [{ json: { leads: [] } }];\n"
+      },
+      "name": "Batch Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4840,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: 'You score Google Maps businesses as sales leads for Chaitanya, a freelancer from Chiplun (Ratnagiri, Maharashtra, India) who sells (a) websites and (b) a lead-response automation: every enquiry from the website, Google or WhatsApp gets an instant reply on WhatsApp/email plus automatic follow-ups, so no customer is missed.\\n\\nLeads (JSON array):\\n' + JSON.stringify($json.leads.map(l => ({ placeId: l.placeId, name: l.name, category: l.category, city: l.city, website: l.website, websiteStatus: l.websiteStatus, pitch: l.pitch, reachBy: l.reachBy, market: String(l.phone).startsWith('+91') ? 'India' : 'abroad', reviews: l.reviews, rating: l.rating }))) + '\\n\\nwebsiteStatus meaning: none = no website, down = website not loading, weak = website loads but is not HTTPS, not mobile-friendly, or looks outdated (old copyright year), ok = good website.\\npitch: website = sell a new website (mention the Leads automation as an add-on at most); automation = they already have a good website, sell only the lead-response automation.\\n\\nFor EACH lead return an object {placeId, score, reason, opener}:\\n- placeId: copied exactly from the input.\\n- score: integer 1-10. Score HIGH when reviews are high AND customers search or enquire online before buying (resorts, hotels, homestays, clinics, schools, coaching classes, banquet halls, builders and real estate with active projects, accountants, home services) AND (pitch is website with websiteStatus none/down/weak, OR pitch is automation and they clearly get many enquiries). Score LOW for businesses that rarely buy websites or automation (government offices, ATMs, temples, chains/franchises, big brands).\\n- reason: one line explaining the score.\\n- opener: written for reachBy and market, naming this business and its specific problem or the specific benefit. No prices. No links (the portfolio link is appended automatically).\\n  * market India (WhatsApp): one friendly line, max 40 words, that includes the words \\\"I\\'m Chaitanya from Chiplun, I build websites for local businesses\\\" (for pitch automation say \\\"I build websites and automations for local businesses\\\").\\n  * market abroad, reachBy Email: a short plain-text email body, max 70 words, polite and professional, introducing \\\"I\\'m Chaitanya, a website and automation developer from India\\\", ending with a simple question asking if they are open to a quick call. Do NOT add any opt-out or unsubscribe line or any link (both are appended automatically). No subject line.\\n  * market abroad, reachBy WhatsApp: one friendly line, max 40 words, with the same \\\"I\\'m Chaitanya, a website and automation developer from India\\\" introduction.\\n\\nUse only the data given. Never invent phone numbers, emails or websites.\\nReturn ONLY a raw JSON array of these objects, one per input lead. No markdown, no explanation.' }] }], generationConfig: { responseMimeType: 'application/json' } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Score and Rank Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5060,
+        120
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_GEMINI_CRED",
+          "name": "Lead Engine Gemini"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Merge Gemini {score, reason, opener} from every batch into the leads by placeId and build Leads rows.\n// A failed or unparseable batch never fails the run: its leads are still written, unscored,\n// with a reason that says so, and the RunLog counts the failure.\nconst scored = [];\nlet scoreErrors = 0;\nfor (const item of $input.all()) {\n  if (item.json.error) { scoreErrors++; continue; }\n  const parts = item.json.candidates?.[0]?.content?.parts || [];\n  const text = parts.filter(p => !p.thought).map(p => p.text || '').join('').replace(/^```(?:json)?\\s*|\\s*```$/g, '').trim();\n  if (!text) { scoreErrors++; continue; }\n  try {\n    let arr = JSON.parse(text);\n    if (!Array.isArray(arr)) arr = arr.leads || [arr];\n    scored.push(...arr.filter(x => x && x.placeId));\n  } catch (e) { scoreErrors++; }\n}\nconst OPT_OUT = \"If this isn't relevant, just reply 'no' and I won't follow up.\";\nconst PORTFOLIO = 'https://chaitanya-kolwankar.pages.dev/';\nconst INDIA_CAP = 3;\nconst byId = new Map(scored.map(s => [String(s.placeId), s]));\nconst today = $('Run Guard').first().json.today;\n// Per-row link formulas (ROW()-based, so they work wherever the row lands and follow edits to phone/opener).\nconst cell = c => `INDIRECT(\"${c}\"&ROW())`;\nconst adsCountry = p => p.startsWith('+91') ? 'IN' : p.startsWith('+971') ? 'AE' : p.startsWith('+44') ? 'GB' : p.startsWith('+1') ? 'US' : 'ALL';\nreturn $('Classify Website').first().json.leads.map(l => {\n  const skip = l.reachBy === 'Skip';\n  const s = skip ? { reason: 'Skipped: foreign lead with no email and not UAE (no channel)' }\n    : (byId.get(String(l.placeId)) || { reason: 'Not scored (AI step failed), review by hand' });\n  const score = Math.max(1, Math.min(10, Math.round(Number(s.score)))) || '';\n  let opener = String(s.opener || '').trim();\n  if (opener && !opener.includes(PORTFOLIO)) opener = l.reachBy === 'Email' ? opener + '\\n\\nMy work: ' + PORTFOLIO : opener + ' My work: ' + PORTFOLIO;\n  if (l.reachBy === 'Email' && opener && !opener.includes(OPT_OUT)) opener = opener + '\\n\\n' + OPT_OUT;\n  // Rows are written USER_ENTERED (for the formulas): a leading ' keeps text as text (+91 phones, values starting with = + - @).\n  const txt = v => (v === undefined || v === null || v === '') ? '' : \"'\" + String(v);\n  return { json: {\n    placeId: txt(l.placeId), name: txt(l.name), category: txt(l.category), city: txt(l.city), phone: txt(l.phone),\n    website: txt(l.website), websiteStatus: l.websiteStatus, email: txt(l.email), reviews: l.reviews,\n    rating: l.rating, score, reason: txt(s.reason), opener: txt(opener), runsAds: '',\n    status: skip ? 'Dead' : 'New', lastContact: '', nextFollowUp: '', addedOn: today, mapsLink: l.mapsLink,\n    Call: `=HYPERLINK(\"tel:\"&REGEXREPLACE(${cell('E')},\"[^0-9+]\",\"\"),\"Call\")`,\n    WhatsApp: `=HYPERLINK(\"https://wa.me/\"&REGEXREPLACE(${cell('E')},\"[^0-9]\",\"\")&\"?text=\"&ENCODEURL(${cell('M')}),\"WhatsApp\")`,\n    CheckAds: `=HYPERLINK(\"https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${adsCountry(String(l.phone))}&q=\"&ENCODEURL(${cell('B')}),\"Check ads\")`,\n    Email: l.email ? `=HYPERLINK(\"mailto:\"&REGEXEXTRACT(${cell('H')},\"[^,\\\\s]+\")&\"?subject=\"&ENCODEURL(\"Quick idea for \"&${cell('B')})&\"&body=\"&ENCODEURL(${cell('M')}),\"Email\")` : '',\n    reachBy: l.reachBy, scoreErrors, pitch: l.pitch, market: String(l.phone).startsWith('+91') ? 'India' : 'abroad',\n  } };\n}).sort((a, b) => (Number(b.json.score) || 0) - (Number(a.json.score) || 0))\n  // At most INDIA_CAP India (+91) leads per run, best score first. The rest are not written, so they can come back on a later run.\n  .filter((r, i, all) => !r.json.phone.startsWith(\"'+91\") || all.slice(0, i + 1).filter(x => x.json.phone.startsWith(\"'+91\")).length <= INDIA_CAP);\n"
+      },
+      "name": "Prepare Scored Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5280,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "placeId": "={{ $json.placeId }}",
+            "name": "={{ $json.name }}",
+            "category": "={{ $json.category }}",
+            "city": "={{ $json.city }}",
+            "phone": "={{ $json.phone }}",
+            "website": "={{ $json.website }}",
+            "websiteStatus": "={{ $json.websiteStatus }}",
+            "email": "={{ $json.email }}",
+            "reviews": "={{ $json.reviews }}",
+            "rating": "={{ $json.rating }}",
+            "score": "={{ $json.score }}",
+            "reason": "={{ $json.reason }}",
+            "opener": "={{ $json.opener }}",
+            "runsAds": "={{ $json.runsAds }}",
+            "status": "={{ $json.status }}",
+            "lastContact": "={{ $json.lastContact }}",
+            "nextFollowUp": "={{ $json.nextFollowUp }}",
+            "addedOn": "={{ $json.addedOn }}",
+            "mapsLink": "={{ $json.mapsLink }}",
+            "Call": "={{ $json.Call }}",
+            "WhatsApp": "={{ $json.WhatsApp }}",
+            "CheckAds": "={{ $json.CheckAds }}",
+            "Email": "={{ $json.Email }}",
+            "reachBy": "={{ $json.reachBy }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "placeId",
+              "displayName": "placeId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "websiteStatus",
+              "displayName": "websiteStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviews",
+              "displayName": "reviews",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rating",
+              "displayName": "rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "opener",
+              "displayName": "opener",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "runsAds",
+              "displayName": "runsAds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastContact",
+              "displayName": "lastContact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nextFollowUp",
+              "displayName": "nextFollowUp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "addedOn",
+              "displayName": "addedOn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mapsLink",
+              "displayName": "mapsLink",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Call",
+              "displayName": "Call",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WhatsApp",
+              "displayName": "WhatsApp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CheckAds",
+              "displayName": "CheckAds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reachBy",
+              "displayName": "reachBy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "name": "Update Sheet with Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5500,
+        120
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS_CRED",
+          "name": "Lead Engine Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const today = $('Run Guard').first().json.today;\nreturn $('Pick Queries').all().map(i => ({ json: { query: i.json.query, lastRun: today } }));"
+      },
+      "name": "Picked Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Queries"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $json.query }}",
+            "lastRun": "={{ $json.lastRun }}"
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastRun",
+              "displayName": "lastRun",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "name": "Update Queries lastRun",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5940,
+        300
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS_CRED",
+          "name": "Lead Engine Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_SHEET_ID/values/Settings!B1?valueInputOption=RAW",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [[ $('Run Guard').first().json.today ]] }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Update Settings lastRunDate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6160,
+        300
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS_CRED",
+          "name": "Lead Engine Service Account"
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AGENT_WF"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "name": "Run Lead Agent",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        6380,
+        60
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// One row per run in tab RunLog: what came in, what got through each step, what it cost, what failed.\nconst g = $('Run Guard').first().json;\nconst ran = n => { try { return $(n).isExecuted; } catch (e) { return false; } };\nconst all = n => ran(n) ? $(n).all().map(i => i.json) : [];\nconst loop = ran('Loop Over Queries') ? $('Loop Over Queries').all(0).map(i => i.json) : [];\nconst scraped = loop.filter(l => !l._skip).length;\nconst failedQueries = loop.filter(l => l._skip && l.state).length;\nconst filtered = all('Filter Leads').filter(l => !l._empty).length;\nconst kept = ran('Classify Website') ? $('Classify Website').first().json.leads.length : 0;\nconst rows = all('Prepare Scored Leads');\nconst written = rows.filter(r => r.status !== 'Dead').length;\nconst scored = rows.filter(r => r.score !== '').length;\nconst usage = all('Score and Rank Leads').map(r => r.usageMetadata || {});\nconst tokensIn = usage.reduce((a, u) => a + (u.promptTokenCount || 0), 0);\nconst tokensOut = usage.reduce((a, u) => a + (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), 0);\nconst agent = all('Run Lead Agent')[0] || {};\n// Time saved: ~1 min per listing a person would open by hand + ~4 min per lead researched and written.\nconst timeSavedMin = filtered * 1 + written * 4;\nconst top = rows.find(r => r.status !== 'Dead');\nreturn [{ json: {\n  runId: String($execution.id), date: g.today, trigger: g.fromWebhook ? 'webhook' : 'manual',\n  queries: $('Pick Queries').all().length, failedQueries, scraped, filtered, kept, scored, written,\n  india: rows.filter(r => String(r.phone).startsWith(\"'+91\")).length,\n  scoreErrors: rows[0]?.scoreErrors || 0, llmCalls: usage.length, tokensIn, tokensOut,\n  agentReviewed: agent.reviewed || 0, agentNeedsReview: agent.needsReview || 0, agentError: agent.error ? String(agent.error.message || agent.error).slice(0, 200) : '',\n  topLead: top ? String(top.name).replace(/^'/, '') + ' (' + top.score + ')' : '',\n  durationSec: Math.round((Date.now() - g.startedAt) / 1000), timeSavedMin,\n} }];\n"
+      },
+      "name": "Build Run Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "RunLog"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "runId": "={{ $json.runId }}",
+            "date": "={{ $json.date }}",
+            "trigger": "={{ $json.trigger }}",
+            "queries": "={{ $json.queries }}",
+            "failedQueries": "={{ $json.failedQueries }}",
+            "scraped": "={{ $json.scraped }}",
+            "filtered": "={{ $json.filtered }}",
+            "kept": "={{ $json.kept }}",
+            "scored": "={{ $json.scored }}",
+            "written": "={{ $json.written }}",
+            "india": "={{ $json.india }}",
+            "scoreErrors": "={{ $json.scoreErrors }}",
+            "llmCalls": "={{ $json.llmCalls }}",
+            "tokensIn": "={{ $json.tokensIn }}",
+            "tokensOut": "={{ $json.tokensOut }}",
+            "agentReviewed": "={{ $json.agentReviewed }}",
+            "agentNeedsReview": "={{ $json.agentNeedsReview }}",
+            "agentError": "={{ $json.agentError }}",
+            "topLead": "={{ $json.topLead }}",
+            "durationSec": "={{ $json.durationSec }}",
+            "timeSavedMin": "={{ $json.timeSavedMin }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "runId",
+              "displayName": "runId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trigger",
+              "displayName": "trigger",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "queries",
+              "displayName": "queries",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "failedQueries",
+              "displayName": "failedQueries",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scraped",
+              "displayName": "scraped",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "filtered",
+              "displayName": "filtered",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kept",
+              "displayName": "kept",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scored",
+              "displayName": "scored",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "written",
+              "displayName": "written",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "india",
+              "displayName": "india",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scoreErrors",
+              "displayName": "scoreErrors",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llmCalls",
+              "displayName": "llmCalls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tokensIn",
+              "displayName": "tokensIn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tokensOut",
+              "displayName": "tokensOut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "agentReviewed",
+              "displayName": "agentReviewed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "agentNeedsReview",
+              "displayName": "agentNeedsReview",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "agentError",
+              "displayName": "agentError",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "topLead",
+              "displayName": "topLead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "durationSec",
+              "displayName": "durationSec",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timeSavedMin",
+              "displayName": "timeSavedMin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "name": "Append Run Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        6820,
+        300
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS_CRED",
+          "name": "Lead Engine Service Account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst rows = $('Prepare Scored Leads').isExecuted ? $('Prepare Scored Leads').all().map(i => i.json).filter(r => r.status !== 'Dead') : [];\nif (!rows.length) return [{ json: { message: 'Lead run finished — 0 new leads' } }];\nconst top = rows[0];\nreturn [{ json: { message: `${rows.length} new leads — top: ${String(top.name).replace(/^'/, '')} (score ${top.score})` } }];\n"
+      },
+      "name": "Build Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7040,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ntfy.sh/your-ntfy-topic",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/plain",
+        "body": "={{ $json.message }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "name": "Notify Phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        7260,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Settings": {
+      "main": [
+        [
+          {
+            "node": "Run Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Guard": {
+      "main": [
+        [
+          {
+            "node": "Read Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Queries": {
+      "main": [
+        [
+          {
+            "node": "Pick Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Queries": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Queries": {
+      "main": [
+        [
+          {
+            "node": "Read Leads from Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Scrape Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Scrape Job": {
+      "main": [
+        [
+          {
+            "node": "Job Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Info": {
+      "main": [
+        [
+          {
+            "node": "Wait 30s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30s": {
+      "main": [
+        [
+          {
+            "node": "Get Job Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Job Status": {
+      "main": [
+        [
+          {
+            "node": "Check Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Job": {
+      "main": [
+        [
+          {
+            "node": "Job Done?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Done?": {
+      "main": [
+        [
+          {
+            "node": "Download CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 30s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download CSV": {
+      "main": [
+        [
+          {
+            "node": "Parse CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse CSV": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Query": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Leads from Sheet": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Existing Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Existing Leads": {
+      "main": [
+        [
+          {
+            "node": "Filter Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Leads": {
+      "main": [
+        [
+          {
+            "node": "Website Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website Check": {
+      "main": [
+        [
+          {
+            "node": "Classify Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Website": {
+      "main": [
+        [
+          {
+            "node": "Any New Leads?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any New Leads?": {
+      "main": [
+        [
+          {
+            "node": "Batch Leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Picked Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch Leads": {
+      "main": [
+        [
+          {
+            "node": "Score and Rank Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score and Rank Leads": {
+      "main": [
+        [
+          {
+            "node": "Prepare Scored Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Scored Leads": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet with Leads",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Run Lead Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Sheet with Leads": {
+      "main": [
+        [
+          {
+            "node": "Picked Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Picked Queries": {
+      "main": [
+        [
+          {
+            "node": "Update Queries lastRun",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Queries lastRun": {
+      "main": [
+        [
+          {
+            "node": "Update Settings lastRunDate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Settings lastRunDate": {
+      "main": [
+        [
+          {
+            "node": "Build Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Run Log": {
+      "main": [
+        [
+          {
+            "node": "Append Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Run Log": {
+      "main": [
+        [
+          {
+            "node": "Build Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Message": {
+      "main": [
+        [
+          {
+            "node": "Notify Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "errorWorkflow": "REPLACE_ERROR_WF"
+  }
+}

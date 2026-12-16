@@ -1,0 +1,18 @@
+{
+  "name": "lead-engine",
+  "private": true,
+  "type": "module",
+  "description": "Lead Engine: n8n + Google Maps + Gemini lead finder with an AI review agent, evals and a dashboard",
+  "scripts": {
+    "workflows": "node tools/build-examples.mjs",
+    "audit": "node tools/audit.mjs",
+    "evals": "node evals/run.mjs",
+    "evals:live": "node evals/run.mjs --live",
+    "demo": "node demo/simulate.mjs",
+    "dashboard": "npm --prefix dashboard run dev",
+    "check": "npm run workflows && npm run audit && npm run demo && npm run evals"
+  },
+  "dependencies": {
+    "luxon": "^3.5.0"
+  }
+}

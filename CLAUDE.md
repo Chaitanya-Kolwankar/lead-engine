@@ -17,8 +17,10 @@ Keep it small. This is a working tool, not a product. Do not add features that a
 
 ## Files
 - `build_workflow.py` — **source of truth** for both n8n workflows. Edit this, never hand-edit in n8n. Usage:
-  `python3 build_workflow.py <sheets_cred_id> <gemini_cred_id> <ntfy_topic> <error_workflow_id> 5`
-  → writes `lead-engine.workflow.json` + `lead-engine-error.workflow.json`, then push with the n8n public API (`PUT /api/v1/workflows/{id}`, then `POST .../activate`).
+  `python3 build_workflow.py <sheets_cred_id> <gemini_cred_id> <ntfy_topic> <error_workflow_id> 5 [--runlog] [--agent <agent_wf_id>]`
+  → writes `lead-engine.workflow.json` + `lead-engine-error.workflow.json`, then push with the n8n public API (`PUT /api/v1/workflows/{id}`, then `POST .../activate`). The sheet id comes from `LEAD_ENGINE_SHEET_ID` in `.env` (or `--sheet-id`).
+- `build_agent_workflow.py` — source of truth for the optional "Lead Engine – Agent" sub-workflow. `lib/guardrails.js` is pasted into it at build time: rebuild after changing it.
+- `npm run check` — builds `workflows/*.n8n.json` with placeholder ids, audits them, runs the demo and the evals. Run it before every commit.
 - n8n IDs: workflow "Lead Engine" `thMJbojkoNC9Bozv`, "Lead Engine – Error" `tmT2hOBx6RE9FBej`, credentials "Lead Engine Service Account" (googleApi) `iRYd9lGmLapj8bqx`, "Lead Engine Gemini" (googlePalmApi) `AClEZN1F62TYhWIE`. The n8n API key lives in `secrets/n8n-api-key` (git-ignored; create it in n8n → Settings → n8n API). Never copy it into this file or workflow JSON.
 - `run-lead-engine.sh` / `stop-lead-engine.sh` — behind the GNOME launchers `~/.local/share/applications/lead-engine.desktop` and `lead-engine-stop.desktop`.
 
@@ -86,7 +88,9 @@ To remove a lead for good, set `status = Dead` — deleting the row lets it come
 ## Rules
 - Test changes on a temporary workflow / temporary tab (e.g. `LeadsTest`) and delete it after — don't pollute `Leads`.
 - If a credential step fails, stop and tell Chaitanya exactly what to click. Don't work around it.
-- Don't add schedules, dashboards, automatic email sending, CRMs, or extra nodes. The Email column is a `mailto:` link only — Chaitanya sends by hand.
+- Don't add schedules or automatic email/WhatsApp sending. The Email column is a `mailto:` link only — Chaitanya sends by hand.
+- The agent, RunLog, HubSpot/Slack hand-off and the dashboard are **opt-in** (build flags / separate folder). Without `--runlog` and `--agent` the daily flow stays as described above. Don't add other nodes or features beyond what's listed in README.md.
+- Every workflow change must keep `npm run audit` and `npm run evals` green; a new rule gets an eval case.
 - WhatsApp cap: 15–20 new cold messages per day from the personal number (ban risk). This is a usage rule, not a workflow feature.
 - Don't scrape the Meta Ad Library (fragile, against Meta's terms). Ads are checked by hand via the CheckAds link.
 - Never put API keys in workflow JSON or this file; use n8n credentials. `secrets/`, `gmapsdata/` and `lead-engine*.workflow.json` are git-ignored.

@@ -1,0 +1,6 @@
+place_id,title,category,complete_address,address,phone,website,emails,review_count,review_rating,link
+gp-001,Konkan Tide Beach Resort,Resort,"{""city"": ""Ganpatipule""}",Ganpatipule,+91 90000 10001,https://konkantide.example,,412,4.3,https://maps.google.com/?cid=demo-gp-001
+gp-002,Sagar Kinara Cottages,Cottage rental,"{""city"": ""Ganpatipule""}",Ganpatipule,+91 90000 10002,,,188,4.5,https://maps.google.com/?cid=demo-gp-002
+gp-003,Blue Lagoon Homestay,Homestay,"{""city"": ""Ganpatipule""}",Ganpatipule,+91 90000 10003,https://bluelagoonstay.example,,96,4.6,https://maps.google.com/?cid=demo-gp-003
+gp-004,MTDC Holiday Resort,Resort,"{""city"": ""Ganpatipule""}",Ganpatipule,+91 90000 10004,https://mtdc-resort.example,,2310,4.1,https://maps.google.com/?cid=demo-gp-004
+gp-005,Coconut Grove Villas,Villa,"{""city"": ""Ganpatipule""}",Ganpatipule,+91 90000 10005,,,22,4.8,https://maps.google.com/?cid=demo-gp-005

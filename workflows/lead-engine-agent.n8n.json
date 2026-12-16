@@ -1,0 +1,709 @@
+{
+  "name": "Lead Engine – Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "name": "When called by Lead Engine",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// The main run sends its Leads rows (text values carry a leading ' for Sheets). Clean them,\n// drop Dead rows and low scores, keep the top N by score.\nconst TOP = 8, MIN_SCORE = 6;\nconst clean = v => typeof v === 'string' ? v.replace(/^'/, '') : v;\nconst leads = $input.all().map(i => Object.fromEntries(Object.entries(i.json).map(([k, v]) => [k, clean(v)])))\n  .filter(l => l.placeId && l.status !== 'Dead' && Number(l.score) >= MIN_SCORE)\n  .sort((a, b) => Number(b.score) - Number(a.score))\n  .slice(0, TOP)\n  .map(l => ({ placeId: l.placeId, name: l.name, category: l.category, city: l.city, phone: l.phone,\n    email: l.email, website: l.website, websiteStatus: l.websiteStatus, reviews: l.reviews, rating: l.rating,\n    score: Number(l.score), reason: l.reason, opener: l.opener, reachBy: l.reachBy,\n    market: String(l.phone).startsWith('+91') ? 'India' : 'abroad', pitch: l.pitch || '' }));\nreturn leads.length ? leads.map(json => ({ json })) : [{ json: { _none: true } }];\n"
+      },
+      "name": "Pick Leads to Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "r1",
+              "leftValue": "={{ $json._none }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Any to Review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "name": "Loop Over Leads",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Lead to review (JSON):\\n' + JSON.stringify($json) + '\\n\\nkind for first_message: ' + ($json.reachBy === 'Email' ? 'email' : 'whatsapp') }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the lead-review agent for Chaitanya, a website and AI automation developer from Chiplun, India.\nHe sells (a) websites and (b) a lead-response automation: every enquiry from the website, Google or WhatsApp\ngets an instant reply plus automatic follow-ups, so no customer is missed.\n\nFor the ONE lead you are given:\n1. If it has a website, call inspect_website once with the full https URL and look for: a contact or enquiry\n   form, a WhatsApp/chat button, online booking, a visible phone, signs of many enquiries (bookings, admissions,\n   appointments, listings). If the tool fails, say so in evidence and continue from the lead data.\n2. Decide the route:\n   whatsapp_now = Indian or UAE lead worth messaging today; email_now = abroad lead with an email worth emailing today;\n   call_first = high-value lead where a call beats a cold message; nurture = decent fit, not now;\n   disqualify = chain, franchise, government, big brand, or no real need.\n3. Write first_message (improve the given opener if you can), follow_up_day3 and follow_up_day7.\n   Rules: first_message keeps \"I'm Chaitanya\" and names the business; WhatsApp max 40 words, email max 70 words\n   ending with a question; follow-ups max 35 words, each adds something new (a specific idea for this business),\n   never \"just checking in\". No prices, no discounts, no links, no guarantees. Never write a phone number or\n   email that is not the lead's own. Use only facts from the lead data and the website.\n4. Before answering, call check_draft for each of the three drafts and fix anything it blocks.\nAnswer with the structured output only. confidence is 0-1: how sure you are about the route.",
+          "maxIterations": 8,
+          "returnIntermediateSteps": true
+        }
+      },
+      "name": "Lead Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {
+          "temperature": 0.3,
+          "maxOutputTokens": 2048
+        }
+      },
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        780,
+        540
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_GEMINI_CRED",
+          "name": "Lead Engine Gemini"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Reads a business website and returns its visible text (first 4000 characters). Input: url, the full https address of the business's own website.",
+        "url": "{url}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "User-Agent",
+              "valueProvider": "fieldValue",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+            }
+          ]
+        },
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "url",
+              "description": "Full https URL of the business website",
+              "type": "string"
+            }
+          ]
+        },
+        "optimizeResponse": true,
+        "responseType": "text",
+        "cssSelector": "body",
+        "onlyContent": true,
+        "elementsToOmit": "script, style, svg, noscript, iframe",
+        "truncateResponse": true,
+        "maxLength": 4000
+      },
+      "name": "inspect_website",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "name": "check_draft",
+        "description": "Checks one outreach draft against the safety rules. Input: a JSON string {\"kind\": \"whatsapp\"|\"email\"|\"followup\", \"text\": \"...\", \"businessName\": \"...\", \"phone\": \"...\", \"email\": \"...\"}. Returns {pass, issues}. Fix every issue with severity block.",
+        "language": "javaScript",
+        "jsCode": "// lib/guardrails.js: the one place the outreach-draft safety rules live.\n// It is pasted as-is into two n8n nodes by the builders (the agent's \"check_draft\" tool and the\n// \"Guardrails\" Code node), and loaded by tools/n8n-harness.mjs for the evals. Plain JS, no imports.\n//\n// checkDraft({ kind, text, businessName, phone, email }) -> { pass, issues: [{ check, severity, detail }] }\n//   kind: 'whatsapp' (first message, India or UAE), 'email' (first message, abroad), 'followup' (day 3 / day 7)\n//   severity 'block' fails the draft; 'warn' is shown to the human but does not fail it.\nfunction checkDraft(input) {\n  const { kind = 'whatsapp', text = '', businessName = '', phone = '', email = '' } = input || {};\n  const issues = [];\n  const add = (check, severity, detail) => issues.push({ check, severity, detail });\n  // The portfolio link and the email opt-out line are appended by code, not written by the model:\n  // strip them before checking, so a code-built opener is judged on the model's words only.\n  const body = String(text || '')\n    .replace(/\\s*My work: https:\\/\\/chaitanya-kolwankar\\.pages\\.dev\\/?/g, '')\n    .replace(/\\s*If this isn't relevant, just reply 'no' and I won't follow up\\./g, '')\n    .trim();\n  const words = body ? body.split(/\\s+/).length : 0;\n  const LIMIT = { whatsapp: 40, email: 70, followup: 35 }[kind] ?? 40;\n\n  if (!body) add('not_empty', 'block', 'Draft is empty');\n  if (words > LIMIT) add('length', 'block', `${words} words, limit ${LIMIT} for ${kind}`);\n\n  // No prices, discounts or money talk in a first touch.\n  if (/(₹|\\bRs\\.?\\s?\\d|\\bINR\\b|\\$\\s?\\d|£\\s?\\d|€\\s?\\d|\\bAED\\s?\\d|\\bUSD\\b|\\d+\\s?%\\s?off|\\bdiscount\\b|\\bfree of cost\\b)/i.test(body))\n    add('no_prices', 'block', 'Mentions a price, currency or discount');\n\n  // Links are appended by code (portfolio, opt-out), never written by the model.\n  if (/https?:\\/\\/|www\\.|\\b[a-z0-9-]+\\.(com|in|io|dev|co|net|org)\\b/i.test(body))\n    add('no_links', 'block', 'Contains a link or domain; the code appends the portfolio link');\n\n  // Never invent contact details: any phone-like number or email must be the lead's own.\n  const digits = s => String(s || '').replace(/\\D/g, '');\n  for (const m of body.match(/\\+?\\d[\\d\\s().-]{6,}\\d/g) || []) {\n    const d = digits(m);\n    if (d.length >= 7 && !digits(phone).endsWith(d.slice(-7))) add('no_invented_contact', 'block', `Unknown number \"${m.trim()}\"`);\n  }\n  for (const m of body.match(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g) || []) {\n    if (!String(email).toLowerCase().includes(m.toLowerCase())) add('no_invented_contact', 'block', `Unknown email \"${m}\"`);\n  }\n\n  // Claims we can't back up.\n  if (/\\b(guarantee[ds]?|100\\s?%|double your|triple your|#1|number one)\\b/i.test(body))\n    add('no_overclaims', 'block', 'Promises a result we cannot back up');\n\n  if (kind !== 'followup') {\n    if (!/I'?m Chaitanya/i.test(body)) add('intro', 'block', 'First message must introduce Chaitanya');\n    const firstWord = String(businessName).replace(/^'/, '').split(/\\s+/).find(w => w.length > 3) || '';\n    if (firstWord && !body.toLowerCase().includes(firstWord.toLowerCase()))\n      add('personal', 'warn', `Does not name the business (\"${businessName}\")`);\n  }\n  if (kind === 'email' && !/\\?\\s*$/.test(body)) add('ends_with_question', 'warn', 'Email should end with a question');\n  if (kind === 'followup' && /\\b(just checking in|following up again|as per my last)\\b/i.test(body))\n    add('followup_tone', 'warn', 'Stock follow-up phrase; say something new');\n\n  return { pass: !issues.some(i => i.severity === 'block'), issues };\n}\n\n\nlet input;\ntry { input = typeof query === 'string' ? JSON.parse(query) : query; }\ncatch (e) { return JSON.stringify({ pass: false, issues: [{ check: 'input', severity: 'block', detail: 'Send a JSON string' }] }); }\nreturn JSON.stringify(checkDraft(input));"
+      },
+      "name": "check_draft",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"route\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"whatsapp_now\",\n        \"email_now\",\n        \"call_first\",\n        \"nurture\",\n        \"disqualify\"\n      ]\n    },\n    \"priority\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"high\",\n        \"medium\",\n        \"low\"\n      ]\n    },\n    \"confidence\": {\n      \"type\": \"number\"\n    },\n    \"route_reason\": {\n      \"type\": \"string\"\n    },\n    \"evidence\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"first_message\": {\n      \"type\": \"string\"\n    },\n    \"follow_up_day3\": {\n      \"type\": \"string\"\n    },\n    \"follow_up_day7\": {\n      \"type\": \"string\"\n    },\n    \"crm_note\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"route\",\n    \"priority\",\n    \"confidence\",\n    \"route_reason\",\n    \"evidence\",\n    \"first_message\",\n    \"follow_up_day3\",\n    \"follow_up_day7\",\n    \"crm_note\"\n  ]\n}"
+      },
+      "name": "Structured Output",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// lib/guardrails.js: the one place the outreach-draft safety rules live.\n// It is pasted as-is into two n8n nodes by the builders (the agent's \"check_draft\" tool and the\n// \"Guardrails\" Code node), and loaded by tools/n8n-harness.mjs for the evals. Plain JS, no imports.\n//\n// checkDraft({ kind, text, businessName, phone, email }) -> { pass, issues: [{ check, severity, detail }] }\n//   kind: 'whatsapp' (first message, India or UAE), 'email' (first message, abroad), 'followup' (day 3 / day 7)\n//   severity 'block' fails the draft; 'warn' is shown to the human but does not fail it.\nfunction checkDraft(input) {\n  const { kind = 'whatsapp', text = '', businessName = '', phone = '', email = '' } = input || {};\n  const issues = [];\n  const add = (check, severity, detail) => issues.push({ check, severity, detail });\n  // The portfolio link and the email opt-out line are appended by code, not written by the model:\n  // strip them before checking, so a code-built opener is judged on the model's words only.\n  const body = String(text || '')\n    .replace(/\\s*My work: https:\\/\\/chaitanya-kolwankar\\.pages\\.dev\\/?/g, '')\n    .replace(/\\s*If this isn't relevant, just reply 'no' and I won't follow up\\./g, '')\n    .trim();\n  const words = body ? body.split(/\\s+/).length : 0;\n  const LIMIT = { whatsapp: 40, email: 70, followup: 35 }[kind] ?? 40;\n\n  if (!body) add('not_empty', 'block', 'Draft is empty');\n  if (words > LIMIT) add('length', 'block', `${words} words, limit ${LIMIT} for ${kind}`);\n\n  // No prices, discounts or money talk in a first touch.\n  if (/(₹|\\bRs\\.?\\s?\\d|\\bINR\\b|\\$\\s?\\d|£\\s?\\d|€\\s?\\d|\\bAED\\s?\\d|\\bUSD\\b|\\d+\\s?%\\s?off|\\bdiscount\\b|\\bfree of cost\\b)/i.test(body))\n    add('no_prices', 'block', 'Mentions a price, currency or discount');\n\n  // Links are appended by code (portfolio, opt-out), never written by the model.\n  if (/https?:\\/\\/|www\\.|\\b[a-z0-9-]+\\.(com|in|io|dev|co|net|org)\\b/i.test(body))\n    add('no_links', 'block', 'Contains a link or domain; the code appends the portfolio link');\n\n  // Never invent contact details: any phone-like number or email must be the lead's own.\n  const digits = s => String(s || '').replace(/\\D/g, '');\n  for (const m of body.match(/\\+?\\d[\\d\\s().-]{6,}\\d/g) || []) {\n    const d = digits(m);\n    if (d.length >= 7 && !digits(phone).endsWith(d.slice(-7))) add('no_invented_contact', 'block', `Unknown number \"${m.trim()}\"`);\n  }\n  for (const m of body.match(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g) || []) {\n    if (!String(email).toLowerCase().includes(m.toLowerCase())) add('no_invented_contact', 'block', `Unknown email \"${m}\"`);\n  }\n\n  // Claims we can't back up.\n  if (/\\b(guarantee[ds]?|100\\s?%|double your|triple your|#1|number one)\\b/i.test(body))\n    add('no_overclaims', 'block', 'Promises a result we cannot back up');\n\n  if (kind !== 'followup') {\n    if (!/I'?m Chaitanya/i.test(body)) add('intro', 'block', 'First message must introduce Chaitanya');\n    const firstWord = String(businessName).replace(/^'/, '').split(/\\s+/).find(w => w.length > 3) || '';\n    if (firstWord && !body.toLowerCase().includes(firstWord.toLowerCase()))\n      add('personal', 'warn', `Does not name the business (\"${businessName}\")`);\n  }\n  if (kind === 'email' && !/\\?\\s*$/.test(body)) add('ends_with_question', 'warn', 'Email should end with a question');\n  if (kind === 'followup' && /\\b(just checking in|following up again|as per my last)\\b/i.test(body))\n    add('followup_tone', 'warn', 'Stock follow-up phrase; say something new');\n\n  return { pass: !issues.some(i => i.severity === 'block'), issues };\n}\n\n\n// The agent's answer is never trusted as-is: every draft is re-checked here with the same rules,\n// and a failed check, a low-confidence answer or an agent error sends the lead to a person.\nconst lead = $('Loop Over Leads').item.json;\nconst out = $json.output || {};\nconst agentError = $json.error ? String($json.error.message || $json.error) : '';\nconst firstKind = lead.reachBy === 'Email' ? 'email' : 'whatsapp';\nconst ctx = { businessName: lead.name, phone: lead.phone, email: lead.email };\nconst checks = { first_message: checkDraft({ kind: firstKind, text: out.first_message || lead.opener, ...ctx }) };\n// If the agent failed there are no follow-ups to check; the code-built opener still is.\nif (!agentError) {\n  checks.follow_up_day3 = checkDraft({ kind: 'followup', text: out.follow_up_day3, ...ctx });\n  checks.follow_up_day7 = checkDraft({ kind: 'followup', text: out.follow_up_day7, ...ctx });\n}\nconst ROUTES = ['whatsapp_now', 'email_now', 'call_first', 'nurture', 'disqualify'];\nlet route = ROUTES.includes(out.route) ? out.route : 'review_by_hand';\n// A route must match a channel we actually have.\nif (route === 'email_now' && !lead.email) route = 'review_by_hand';\nconst confidence = Number(out.confidence) || 0;\nconst failed = Object.entries(checks).filter(([, c]) => !c.pass).map(([k]) => k);\n// What the agent actually did: each tool call with a short look at what came back.\nconst trace = ($json.intermediateSteps || []).map(s => ({ tool: s.action?.tool || '', input: JSON.stringify(s.action?.toolInput ?? '').slice(0, 160),\n  observation: String(s.observation ?? '').slice(0, 240) }));\nconst needsReview = Boolean(agentError) || failed.length > 0 || confidence < 0.6 || route === 'review_by_hand';\nreturn { json: {\n  ...lead, route, priority: out.priority || 'low', confidence, routeReason: out.route_reason || '',\n  evidence: out.evidence || [], firstMessage: out.first_message || lead.opener,\n  followUp3: out.follow_up_day3 || '', followUp7: out.follow_up_day7 || '', crmNote: out.crm_note || '',\n  guardrails: checks, failedChecks: failed, needsReview, trace,\n  reviewNote: agentError ? 'Agent failed: ' + agentError.slice(0, 160)\n    : failed.length ? 'Draft failed: ' + failed.join(', ') : confidence < 0.6 ? 'Low confidence'\n    : route === 'review_by_hand' ? 'No route the agent could back up with a channel' : '',\n} };\n"
+      },
+      "name": "Guardrails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// One HubSpot batch upsert (keyed on the unique company property lead_engine_place_id),\n// one Slack summary, one AgentReview row per lead.\nconst HUBSPOT_LIVE = true, SLACK_LIVE = true;\nconst leads = $input.all().map(i => i.json);\nconst today = $now.setZone('Asia/Kolkata').toFormat('yyyy-MM-dd');\nconst hubspot = { inputs: leads.filter(l => l.route !== 'disqualify').map(l => ({\n  idProperty: 'lead_engine_place_id', id: l.placeId,\n  properties: { name: l.name, phone: l.phone, website: l.website, city: l.city,\n    lead_engine_place_id: l.placeId, lead_engine_score: l.score, lead_engine_route: l.route,\n    lead_engine_priority: l.priority, lead_engine_note: (l.crmNote || l.routeReason).slice(0, 500) } })) };\nconst now = leads.filter(l => !l.needsReview && ['whatsapp_now', 'email_now', 'call_first'].includes(l.route));\nconst slack = { text: `Lead Engine reviewed ${leads.length} leads: ${now.length} ready today, `\n  + `${leads.filter(l => l.needsReview).length} need a look.\\n`\n  + now.slice(0, 5).map((l, i) => `${i + 1}. *${l.name}* (${l.city}) ${l.route.replace('_', ' ')}, score ${l.score}: ${l.routeReason}`).join('\\n') };\nconst rows = leads.map(l => ({\n  placeId: \"'\" + l.placeId, name: \"'\" + l.name, score: l.score, route: l.route, priority: l.priority,\n  confidence: l.confidence, routeReason: \"'\" + l.routeReason, evidence: \"'\" + l.evidence.join(' | '),\n  firstMessage: \"'\" + l.firstMessage, followUp3: \"'\" + l.followUp3, followUp7: \"'\" + l.followUp7,\n  guardrails: l.failedChecks.length ? 'FAIL: ' + l.failedChecks.join(', ') : 'pass',\n  needsReview: l.needsReview ? 'yes' : 'no', reviewNote: \"'\" + l.reviewNote,\n  toolCalls: (l.trace || []).map(t => t.tool).join(', '),\n  crm: l.route === 'disqualify' ? 'skipped' : HUBSPOT_LIVE ? 'upserted' : 'dry-run', reviewedOn: today }));\nreturn [{ json: { hubspot, slack, rows, reviewed: leads.length, needsReview: leads.filter(l => l.needsReview).length,\n  routes: leads.reduce((a, l) => (a[l.route] = (a[l.route] || 0) + 1, a), {}),\n  handoff: { hubspot: HUBSPOT_LIVE ? 'live' : 'dry-run', slack: SLACK_LIVE ? 'live' : 'dry-run' } } }];\n"
+      },
+      "name": "Build Hand-off",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/batch/upsert",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.hubspot) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "HubSpot Upsert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        80
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "REPLACE_HUBSPOT_CRED",
+          "name": "HubSpot (Lead Engine)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#leads"
+        },
+        "text": "={{ $('Build Hand-off').first().json.slack.text }}",
+        "otherOptions": {}
+      },
+      "name": "Slack Summary",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1340,
+        80
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_SLACK_CRED",
+          "name": "Slack (Lead Engine)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Build Hand-off').first().json.rows.map(json => ({ json }));"
+      },
+      "name": "Split Review Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "AgentReview"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "placeId": "={{ $json.placeId }}",
+            "name": "={{ $json.name }}",
+            "score": "={{ $json.score }}",
+            "route": "={{ $json.route }}",
+            "priority": "={{ $json.priority }}",
+            "confidence": "={{ $json.confidence }}",
+            "routeReason": "={{ $json.routeReason }}",
+            "evidence": "={{ $json.evidence }}",
+            "firstMessage": "={{ $json.firstMessage }}",
+            "followUp3": "={{ $json.followUp3 }}",
+            "followUp7": "={{ $json.followUp7 }}",
+            "guardrails": "={{ $json.guardrails }}",
+            "needsReview": "={{ $json.needsReview }}",
+            "reviewNote": "={{ $json.reviewNote }}",
+            "toolCalls": "={{ $json.toolCalls }}",
+            "crm": "={{ $json.crm }}",
+            "reviewedOn": "={{ $json.reviewedOn }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "placeId",
+              "displayName": "placeId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "route",
+              "displayName": "route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "routeReason",
+              "displayName": "routeReason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evidence",
+              "displayName": "evidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "firstMessage",
+              "displayName": "firstMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "followUp3",
+              "displayName": "followUp3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "followUp7",
+              "displayName": "followUp7",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "guardrails",
+              "displayName": "guardrails",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "needsReview",
+              "displayName": "needsReview",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviewNote",
+              "displayName": "reviewNote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "toolCalls",
+              "displayName": "toolCalls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviewedOn",
+              "displayName": "reviewedOn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "name": "Write AgentReview",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1780,
+        80
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS_CRED",
+          "name": "Lead Engine Service Account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Returned to the main run (RunLog columns agentReviewed / agentNeedsReview).\nconst h = $('Build Hand-off').first().json;\nreturn [{ json: { reviewed: h.reviewed, needsReview: h.needsReview, routes: h.routes, handoff: h.handoff } }];\n"
+      },
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        80
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { reviewed: 0, needsReview: 0, routes: {}, handoff: {} } }];"
+      },
+      "name": "Nothing to Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        520
+      ]
+    }
+  ],
+  "connections": {
+    "When called by Lead Engine": {
+      "main": [
+        [
+          {
+            "node": "Pick Leads to Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Leads to Review": {
+      "main": [
+        [
+          {
+            "node": "Any to Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any to Review?": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Leads": {
+      "main": [
+        [
+          {
+            "node": "Build Hand-off",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lead Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Lead Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "inspect_website": {
+      "ai_tool": [
+        [
+          {
+            "node": "Lead Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_draft": {
+      "ai_tool": [
+        [
+          {
+            "node": "Lead Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Lead Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Agent": {
+      "main": [
+        [
+          {
+            "node": "Guardrails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardrails": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Hand-off": {
+      "main": [
+        [
+          {
+            "node": "HubSpot Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot Upsert": {
+      "main": [
+        [
+          {
+            "node": "Slack Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Summary": {
+      "main": [
+        [
+          {
+            "node": "Split Review Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Review Rows": {
+      "main": [
+        [
+          {
+            "node": "Write AgentReview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write AgentReview": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

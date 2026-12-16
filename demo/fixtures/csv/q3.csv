@@ -1,0 +1,5 @@
+place_id,title,category,complete_address,address,phone,website,emails,review_count,review_rating,link
+mc-201,Northern Quarter Physio,Physiotherapist,"{""city"": ""Manchester""}",Manchester,+44 161 496 0201,https://nqphysio.example,"[""bookings@nqphysio.example""]",233,4.9,https://maps.google.com/?cid=demo-mc-201
+mc-202,Ancoats Sports Injury Clinic,Physiotherapist,"{""city"": ""Manchester""}",Manchester,+44 161 496 0202,https://ancoatssic.example,"[""info@ancoatssic.example""]",121,4.7,https://maps.google.com/?cid=demo-mc-202
+mc-203,Didsbury Back Care,Physiotherapist,"{""city"": ""Manchester""}",Manchester,+44 161 496 0203,https://didsburyback.example,,77,4.6,https://maps.google.com/?cid=demo-mc-203
+mc-204,Spinal Plus (Chain),Physiotherapist,"{""city"": ""Manchester""}",Manchester,+44 161 496 0204,https://spinalplus.example,"[""contact@spinalplus.example""]",980,4.0,https://maps.google.com/?cid=demo-mc-204

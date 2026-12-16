@@ -1,0 +1,66 @@
+{
+ "https://konkantide.example": {
+  "statusCode": 200,
+  "headers": {},
+  "body": "<html><head><title>Konkan Tide</title></head><body><h1>Konkan Tide</h1><p>Call us to book.</p><footer>\u00a9 2019 Konkan Tide</footer></body></html>"
+ },
+ "https://mtdc-resort.example": {
+  "statusCode": 200,
+  "headers": {},
+  "body": "<html><head><meta name=\"viewport\" content=\"width=device-width\"><title>MTDC</title></head><body><h1>MTDC</h1><form>Enquire</form><a>Book online</a><footer>\u00a9 2026 MTDC</footer></body></html>"
+ },
+ "https://marinasmile.example": {
+  "statusCode": 200,
+  "headers": {},
+  "body": "<html><head><meta name=\"viewport\" content=\"width=device-width\"><title>Marina Smile</title></head><body><h1>Marina Smile</h1><form>Enquire</form><a>Book online</a><footer>\u00a9 2026 Marina Smile</footer></body></html>"
+ },
+ "https://pearlbright.example": {
+  "error": {
+   "message": "certificate has expired",
+   "code": "CERT_HAS_EXPIRED"
+  }
+ },
+ "https://jfd.example": {
+  "statusCode": 200,
+  "headers": {},
+  "body": "<html><head><title>Jumeirah Family Dentists</title></head><body><h1>Jumeirah Family Dentists</h1><p>Call us to book.</p><footer>\u00a9 2019 Jumeirah Family Dentists</footer></body></html>"
+ },
+ "https://nqphysio.example": {
+  "statusCode": 200,
+  "headers": {},
+  "body": "<html><head><meta name=\"viewport\" content=\"width=device-width\"><title>Northern Quarter Physio</title></head><body><h1>Northern Quarter Physio</h1><form>Enquire</form><a>Book online</a><footer>\u00a9 2026 Northern Quarter Physio</footer></body></html>"
+ },
+ "https://ancoatssic.example": {
+  "statusCode": 503,
+  "headers": {
+   "server": "nginx"
+  },
+  "body": ""
+ },
+ "https://didsburyback.example": {
+  "statusCode": 200,
+  "headers": {},
+  "body": "<html><head><title>Didsbury Back Care</title></head><body><h1>Didsbury Back Care</h1><p>Call us to book.</p><footer>\u00a9 2019 Didsbury Back Care</footer></body></html>"
+ },
+ "https://spinalplus.example": {
+  "statusCode": 200,
+  "headers": {},
+  "body": "<html><head><meta name=\"viewport\" content=\"width=device-width\"><title>Spinal Plus</title></head><body><h1>Spinal Plus</h1><form>Enquire</form><a>Book online</a><footer>\u00a9 2026 Spinal Plus</footer></body></html>"
+ },
+ "https://samarthacademy.example": {
+  "error": {
+   "message": "getaddrinfo ENOTFOUND",
+   "code": "ENOTFOUND"
+  }
+ },
+ "https://lonestarleak.example": {
+  "statusCode": 200,
+  "headers": {},
+  "body": "<html><head><title>Lone Star Leak Pros</title></head><body><h1>Lone Star Leak Pros</h1><p>Call us to book.</p><footer>\u00a9 2019 Lone Star Leak Pros</footer></body></html>"
+ },
+ "https://bartoncreekplumbing.example": {
+  "statusCode": 200,
+  "headers": {},
+  "body": "<html><head><meta name=\"viewport\" content=\"width=device-width\"><title>Barton Creek</title></head><body><h1>Barton Creek</h1><form>Enquire</form><a>Book online</a><footer>\u00a9 2026 Barton Creek</footer></body></html>"
+ }
+}

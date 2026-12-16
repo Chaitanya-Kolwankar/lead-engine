@@ -1,0 +1,67 @@
+{
+ "gp-001": {
+  "score": 9,
+  "reason": "412 reviews, resort guests book online, site looks outdated (2019 footer, not mobile-friendly)",
+  "opener": "Hi Konkan Tide team, I'm Chaitanya from Chiplun, I build websites for local businesses. Your 412 reviews deserve a fast mobile site with direct booking enquiries. Could I show you a quick idea?"
+ },
+ "gp-002": {
+  "score": 8,
+  "reason": "188 reviews and no website: guests can only find it through Maps",
+  "opener": "Hi Sagar Kinara Cottages, I'm Chaitanya from Chiplun, I build websites for local businesses. Guests love you (188 reviews) but can't find a website to book from. Could I share a simple idea?"
+ },
+ "gp-004": {
+  "score": 2,
+  "reason": "Government-run resort chain; will not buy from a freelancer",
+  "opener": "Hi MTDC team, I'm Chaitanya from Chiplun, I build websites for local businesses."
+ },
+ "dx-101": {
+  "score": 8,
+  "reason": "640 reviews, good site; clinics get many enquiries, fits the automation",
+  "opener": "Hi Marina Smile team, I'm Chaitanya from Chiplun, I build websites and automations for local businesses. With 640 reviews you must get a lot of enquiries. Want every one answered instantly on WhatsApp, even after hours?"
+ },
+ "dx-102": {
+  "score": 7,
+  "reason": "215 reviews, site has an expired certificate so browsers warn visitors",
+  "opener": "Hi Pearl Bright team, I'm Chaitanya from Chiplun, I build websites for local businesses. Your site shows a security warning to visitors right now. Could I help you fix that and modernise it?"
+ },
+ "dx-103": {
+  "score": 6,
+  "reason": "58 reviews, outdated site, has an email",
+  "opener": "Hi Jumeirah Family Dentists, I'm Chaitanya from Chiplun, I build websites for local businesses. Your site still shows a 2019 footer and isn't mobile-friendly. Open to a quick idea?"
+ },
+ "mc-201": {
+  "score": 9,
+  "reason": "233 reviews, 4.9, good site with booking; clinic fits the enquiry automation",
+  "opener": "Hi Northern Quarter Physio team,\n\nI'm Chaitanya, I build lead-response automations for clinics. With 233 reviews, you likely get enquiries at all hours. I can make sure each one gets an instant reply and a follow-up, so none go cold.\n\nWould a two-minute demo be useful?"
+ },
+ "mc-202": {
+  "score": 7,
+  "reason": "121 reviews, website returns errors right now",
+  "opener": "Hi Ancoats Sports Injury Clinic team,\n\nI'm Chaitanya, a web developer. I tried your website today and it returned an error, so new patients may not reach you. I build fast, mobile-friendly clinic sites.\n\nCould I send a quick idea?"
+ },
+ "mc-204": {
+  "score": 3,
+  "reason": "Chain with a marketing team; unlikely buyer",
+  "opener": "Hi Spinal Plus team,\n\nI'm Chaitanya, a web developer.\n\nOpen to an idea?"
+ },
+ "rt-301": {
+  "score": 8,
+  "reason": "156 reviews, website does not load; admissions season enquiries",
+  "opener": "Hi Shree Samarth Science Academy, I'm Chaitanya from Chiplun, I build websites for local businesses. Your website isn't loading right now, during admissions season. Could I help you get it back up and taking enquiries?"
+ },
+ "rt-302": {
+  "score": 7,
+  "reason": "64 reviews, no website; coaching classes win students online",
+  "opener": "Hi Pathfinder JEE Classes, I'm Chaitanya from Chiplun, I build websites for local businesses. Parents search online before choosing a class, and you don't have a site yet. Could I share a quick idea?"
+ },
+ "rt-303": {
+  "score": 5,
+  "reason": "Only 31 reviews, small one-person tuition",
+  "opener": "Hi Bright Minds Tuition, I'm Chaitanya from Chiplun, I build websites for local businesses. Would a simple website help you get more students?"
+ },
+ "au-401": {
+  "score": 8,
+  "reason": "318 reviews, outdated site, emergency jobs depend on fast replies",
+  "opener": "Hi Lone Star Leak Pros team,\n\nI'm Chaitanya, I build websites and lead-response automations. Your site isn't mobile-friendly, and most emergency plumbing searches happen on phones. I can make it fast and route every enquiry to you instantly.\n\nWorth a quick look?"
+ }
+}

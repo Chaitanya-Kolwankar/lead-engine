@@ -1,0 +1,1670 @@
+{
+  "meta": {
+    "mode": "demo",
+    "generatedAt": "2026-12-16T13:23:38.696Z",
+    "runDate": "2026-12-16",
+    "note": "Made-up businesses run through the real workflow code with recorded responses."
+  },
+  "pipeline": [
+    {
+      "id": "pick",
+      "label": "Queries picked",
+      "count": 6,
+      "detail": "Oldest first, at least one local query"
+    },
+    {
+      "id": "scrape",
+      "label": "Businesses scraped",
+      "count": 18,
+      "detail": "1 query failed and was skipped"
+    },
+    {
+      "id": "filter",
+      "label": "Passed the filter",
+      "count": 15,
+      "detail": "30+ reviews, has a phone, not already in the sheet"
+    },
+    {
+      "id": "classify",
+      "label": "Worth a pitch",
+      "count": 14,
+      "detail": "Website missing, down or weak, or a business that fits the automation"
+    },
+    {
+      "id": "score",
+      "label": "Scored by Gemini",
+      "count": 10,
+      "detail": "1 Gemini call, score 1-10, reason and opener"
+    },
+    {
+      "id": "write",
+      "label": "Written to the sheet",
+      "count": 10,
+      "detail": "At most 3 India leads a run, best first"
+    },
+    {
+      "id": "agent",
+      "label": "Reviewed by the agent",
+      "count": 8,
+      "detail": "Top 8 with score 6+: inspect site, route, draft, check drafts"
+    },
+    {
+      "id": "ready",
+      "label": "Ready to send today",
+      "count": 6,
+      "detail": "Passed guardrails, confident route"
+    },
+    {
+      "id": "review",
+      "label": "Need a look",
+      "count": 2,
+      "detail": "Failed a guardrail, low confidence or no usable channel"
+    }
+  ],
+  "latestRun": {
+    "runId": "1013",
+    "date": "2026-12-16",
+    "trigger": "webhook",
+    "queries": 6,
+    "failedQueries": 1,
+    "scraped": 18,
+    "filtered": 15,
+    "kept": 14,
+    "scored": 10,
+    "written": 10,
+    "india": 3,
+    "scoreErrors": 0,
+    "llmCalls": 1,
+    "tokensIn": 3180,
+    "tokensOut": 864,
+    "agentReviewed": 8,
+    "agentNeedsReview": 2,
+    "agentError": "",
+    "topLead": "Konkan Tide Beach Resort (9)",
+    "durationSec": 742,
+    "timeSavedMin": 55
+  },
+  "runs": [
+    {
+      "runId": "1000",
+      "date": "2026-12-03",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 0,
+      "scraped": 201,
+      "filtered": 89,
+      "kept": 55,
+      "scored": 9,
+      "written": 9,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 2466,
+      "tokensOut": 693,
+      "agentReviewed": 0,
+      "agentNeedsReview": 0,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 914,
+      "timeSavedMin": 125
+    },
+    {
+      "runId": "1001",
+      "date": "2026-12-04",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 1,
+      "scraped": 234,
+      "filtered": 76,
+      "kept": 49,
+      "scored": 9,
+      "written": 9,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 2475,
+      "tokensOut": 657,
+      "agentReviewed": 0,
+      "agentNeedsReview": 0,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 611,
+      "timeSavedMin": 112
+    },
+    {
+      "runId": "1002",
+      "date": "2026-12-05",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 2,
+      "scraped": 190,
+      "filtered": 63,
+      "kept": 39,
+      "scored": 10,
+      "written": 10,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 2740,
+      "tokensOut": 800,
+      "agentReviewed": 0,
+      "agentNeedsReview": 0,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 603,
+      "timeSavedMin": 103
+    },
+    {
+      "runId": "1003",
+      "date": "2026-12-06",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 0,
+      "scraped": 233,
+      "filtered": 92,
+      "kept": 51,
+      "scored": 12,
+      "written": 12,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 2964,
+      "tokensOut": 924,
+      "agentReviewed": 0,
+      "agentNeedsReview": 0,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 836,
+      "timeSavedMin": 140
+    },
+    {
+      "runId": "1004",
+      "date": "2026-12-07",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 0,
+      "scraped": 213,
+      "filtered": 72,
+      "kept": 41,
+      "scored": 13,
+      "written": 13,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 3565,
+      "tokensOut": 845,
+      "agentReviewed": 0,
+      "agentNeedsReview": 0,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 732,
+      "timeSavedMin": 124
+    },
+    {
+      "runId": "1005",
+      "date": "2026-12-08",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 1,
+      "scraped": 207,
+      "filtered": 68,
+      "kept": 47,
+      "scored": 9,
+      "written": 9,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 2781,
+      "tokensOut": 594,
+      "agentReviewed": 0,
+      "agentNeedsReview": 0,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 977,
+      "timeSavedMin": 104
+    },
+    {
+      "runId": "1006",
+      "date": "2026-12-09",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 0,
+      "scraped": 259,
+      "filtered": 93,
+      "kept": 62,
+      "scored": 15,
+      "written": 16,
+      "india": 3,
+      "scoreErrors": 1,
+      "llmCalls": 1,
+      "tokensIn": 3988,
+      "tokensOut": 1104,
+      "agentReviewed": 0,
+      "agentNeedsReview": 0,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 724,
+      "timeSavedMin": 157
+    },
+    {
+      "runId": "1007",
+      "date": "2026-12-10",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 0,
+      "scraped": 249,
+      "filtered": 104,
+      "kept": 58,
+      "scored": 13,
+      "written": 13,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 3539,
+      "tokensOut": 975,
+      "agentReviewed": 0,
+      "agentNeedsReview": 0,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 999,
+      "timeSavedMin": 156
+    },
+    {
+      "runId": "1008",
+      "date": "2026-12-11",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 0,
+      "scraped": 196,
+      "filtered": 78,
+      "kept": 44,
+      "scored": 17,
+      "written": 17,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 4232,
+      "tokensOut": 1105,
+      "agentReviewed": 8,
+      "agentNeedsReview": 1,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 1040,
+      "timeSavedMin": 146
+    },
+    {
+      "runId": "1009",
+      "date": "2026-12-12",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 0,
+      "scraped": 213,
+      "filtered": 69,
+      "kept": 47,
+      "scored": 17,
+      "written": 17,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 4402,
+      "tokensOut": 1190,
+      "agentReviewed": 8,
+      "agentNeedsReview": 3,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 898,
+      "timeSavedMin": 137
+    },
+    {
+      "runId": "1010",
+      "date": "2026-12-13",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 1,
+      "scraped": 236,
+      "filtered": 90,
+      "kept": 63,
+      "scored": 10,
+      "written": 10,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 2650,
+      "tokensOut": 680,
+      "agentReviewed": 8,
+      "agentNeedsReview": 3,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 606,
+      "timeSavedMin": 130
+    },
+    {
+      "runId": "1011",
+      "date": "2026-12-14",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 2,
+      "scraped": 167,
+      "filtered": 69,
+      "kept": 42,
+      "scored": 16,
+      "written": 16,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 3908,
+      "tokensOut": 1152,
+      "agentReviewed": 8,
+      "agentNeedsReview": 2,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 563,
+      "timeSavedMin": 133
+    },
+    {
+      "runId": "1012",
+      "date": "2026-12-15",
+      "trigger": "webhook",
+      "queries": 15,
+      "failedQueries": 0,
+      "scraped": 219,
+      "filtered": 80,
+      "kept": 53,
+      "scored": 16,
+      "written": 16,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 3668,
+      "tokensOut": 1056,
+      "agentReviewed": 8,
+      "agentNeedsReview": 1,
+      "agentError": "",
+      "topLead": "",
+      "durationSec": 793,
+      "timeSavedMin": 144
+    },
+    {
+      "runId": "1013",
+      "date": "2026-12-16",
+      "trigger": "webhook",
+      "queries": 6,
+      "failedQueries": 1,
+      "scraped": 18,
+      "filtered": 15,
+      "kept": 14,
+      "scored": 10,
+      "written": 10,
+      "india": 3,
+      "scoreErrors": 0,
+      "llmCalls": 1,
+      "tokensIn": 3180,
+      "tokensOut": 864,
+      "agentReviewed": 8,
+      "agentNeedsReview": 2,
+      "agentError": "",
+      "topLead": "Konkan Tide Beach Resort (9)",
+      "durationSec": 742,
+      "timeSavedMin": 55
+    }
+  ],
+  "leads": [
+    {
+      "placeId": "gp-001",
+      "name": "Konkan Tide Beach Resort",
+      "category": "Resort",
+      "city": "Ganpatipule",
+      "phone": "+919000010001",
+      "website": "https://konkantide.example",
+      "websiteStatus": "weak",
+      "email": "",
+      "reviews": 412,
+      "rating": 4.3,
+      "score": 9,
+      "reason": "412 reviews, resort guests book online, site looks outdated (2019 footer, not mobile-friendly)",
+      "opener": "Hi Konkan Tide team, I'm Chaitanya from Chiplun, I build websites for local businesses. Your 412 reviews deserve a fast mobile site with direct booking enquiries. Could I show you a quick idea? My work: https://chaitanya-kolwankar.pages.dev/",
+      "runsAds": "",
+      "status": "New",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-gp-001",
+      "reachBy": "WhatsApp",
+      "pitch": "website",
+      "market": "India",
+      "agent": {
+        "route": "whatsapp_now",
+        "priority": "high",
+        "confidence": 0.88,
+        "routeReason": "Busy resort, booking by phone only, site not mobile-friendly",
+        "evidence": [
+          "Site footer says 2019",
+          "No booking or enquiry form on the site",
+          "No viewport tag, so it breaks on phones",
+          "412 Google reviews"
+        ],
+        "firstMessage": "Hi Konkan Tide team, I'm Chaitanya from Chiplun, I build websites for local businesses. Your 412 reviews deserve a mobile site where guests can send booking enquiries directly. Could I show you a quick idea?",
+        "followUp3": "Hi Konkan Tide team, one idea: a simple page with room photos and a WhatsApp enquiry button, so weekend guests book you before the next resort.",
+        "followUp7": "Last note from me, Konkan Tide team. Happy to make a free mock-up of your new home page so you can see it first. Interested?",
+        "crmNote": "Resort, 412 reviews, outdated site, no enquiry form. Pitch: mobile site with WhatsApp enquiries.",
+        "guardrails": {
+          "first_message": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day3": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day7": {
+            "pass": true,
+            "issues": []
+          }
+        },
+        "failedChecks": [],
+        "needsReview": false,
+        "reviewNote": "",
+        "trace": [
+          {
+            "tool": "inspect_website",
+            "input": "\"{\\\"url\\\": \\\"https://konkantide.example\\\"}\"",
+            "observation": "Konkan Tide. Call us to book. © 2019 Konkan Tide"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"first_message\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day3\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day7\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          }
+        ]
+      }
+    },
+    {
+      "placeId": "mc-201",
+      "name": "Northern Quarter Physio",
+      "category": "Physiotherapist",
+      "city": "Manchester",
+      "phone": "+441614960201",
+      "website": "https://nqphysio.example",
+      "websiteStatus": "ok",
+      "email": "bookings@nqphysio.example",
+      "reviews": 233,
+      "rating": 4.9,
+      "score": 9,
+      "reason": "233 reviews, 4.9, good site with booking; clinic fits the enquiry automation",
+      "opener": "Hi Northern Quarter Physio team,\n\nI'm Chaitanya, I build lead-response automations for clinics. With 233 reviews, you likely get enquiries at all hours. I can make sure each one gets an instant reply and a follow-up, so none go cold.\n\nWould a two-minute demo be useful?\n\nMy work: https://chaitanya-kolwankar.pages.dev/\n\nIf this isn't relevant, just reply 'no' and I won't follow up.",
+      "runsAds": "",
+      "status": "New",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-mc-201",
+      "reachBy": "Email",
+      "pitch": "automation",
+      "market": "abroad",
+      "agent": {
+        "route": "email_now",
+        "priority": "high",
+        "confidence": 0.86,
+        "routeReason": "Top-rated clinic with a booking site; automation fits",
+        "evidence": [
+          "Site has online booking and an enquiry form",
+          "233 reviews, 4.9"
+        ],
+        "firstMessage": "Hi Northern Quarter Physio team,\n\nI'm Chaitanya, I build lead-response automations for clinics. With 233 reviews, you likely get enquiries at all hours. I can make sure each one gets an instant reply and a follow-up, so none go cold.\n\nWould a two-minute demo be useful?",
+        "followUp3": "Hi again, one idea for Northern Quarter Physio: an instant reply to every enquiry with your next three free slots, and a nudge the next day if they don't book.",
+        "followUp7": "Last note from me. I can run it on your enquiry form for two weeks so you can see the replies yourself. Worth a short call?",
+        "crmNote": "Physio, Manchester, 233 reviews, booking site. Pitch: lead-response automation.",
+        "guardrails": {
+          "first_message": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day3": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day7": {
+            "pass": true,
+            "issues": []
+          }
+        },
+        "failedChecks": [],
+        "needsReview": false,
+        "reviewNote": "",
+        "trace": [
+          {
+            "tool": "inspect_website",
+            "input": "\"{\\\"url\\\": \\\"https://nqphysio.example\\\"}\"",
+            "observation": "Northern Quarter Physio. Enquire. Book online. © 2026"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"first_message\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day3\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day7\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          }
+        ]
+      }
+    },
+    {
+      "placeId": "gp-002",
+      "name": "Sagar Kinara Cottages",
+      "category": "Cottage rental",
+      "city": "Ganpatipule",
+      "phone": "+919000010002",
+      "website": "",
+      "websiteStatus": "none",
+      "email": "",
+      "reviews": 188,
+      "rating": 4.5,
+      "score": 8,
+      "reason": "188 reviews and no website: guests can only find it through Maps",
+      "opener": "Hi Sagar Kinara Cottages, I'm Chaitanya from Chiplun, I build websites for local businesses. Guests love you (188 reviews) but can't find a website to book from. Could I share a simple idea? My work: https://chaitanya-kolwankar.pages.dev/",
+      "runsAds": "",
+      "status": "New",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-gp-002",
+      "reachBy": "WhatsApp",
+      "pitch": "website",
+      "market": "India",
+      "agent": {
+        "route": "whatsapp_now",
+        "priority": "high",
+        "confidence": 0.82,
+        "routeReason": "No website at all, strong reviews",
+        "evidence": [
+          "No website listed on Maps",
+          "188 reviews, 4.5 rating"
+        ],
+        "firstMessage": "Hi Sagar Kinara Cottages, I'm Chaitanya from Chiplun, I build websites for local businesses. Guests love you (188 reviews) but can't find a website to book from. Could I share a simple idea?",
+        "followUp3": "Hi Sagar Kinara team, a one-page site with your cottages, prices you choose to show and a WhatsApp button would let Pune and Mumbai guests book ahead.",
+        "followUp7": "Last note from me. If a website is not a priority now, no problem at all. Would it help if I sent a sample for a cottage like yours?",
+        "crmNote": "Cottages, no website, 188 reviews. Pitch: one-page site + WhatsApp enquiries.",
+        "guardrails": {
+          "first_message": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day3": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day7": {
+            "pass": true,
+            "issues": []
+          }
+        },
+        "failedChecks": [],
+        "needsReview": false,
+        "reviewNote": "",
+        "trace": [
+          {
+            "tool": "check_draft",
+            "input": "\"first_message\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day3\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day7\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          }
+        ]
+      }
+    },
+    {
+      "placeId": "dx-101",
+      "name": "Marina Smile Dental Clinic",
+      "category": "Dental clinic",
+      "city": "Dubai",
+      "phone": "+97140000101",
+      "website": "https://marinasmile.example",
+      "websiteStatus": "ok",
+      "email": "hello@marinasmile.example",
+      "reviews": 640,
+      "rating": 4.8,
+      "score": 8,
+      "reason": "640 reviews, good site; clinics get many enquiries, fits the automation",
+      "opener": "Hi Marina Smile team, I'm Chaitanya from Chiplun, I build websites and automations for local businesses. With 640 reviews you must get a lot of enquiries. Want every one answered instantly on WhatsApp, even after hours?\n\nMy work: https://chaitanya-kolwankar.pages.dev/\n\nIf this isn't relevant, just reply 'no' and I won't follow up.",
+      "runsAds": "",
+      "status": "New",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-dx-101",
+      "reachBy": "Email",
+      "pitch": "automation",
+      "market": "abroad",
+      "agent": {
+        "route": "whatsapp_now",
+        "priority": "high",
+        "confidence": 0.79,
+        "routeReason": "High enquiry volume clinic with a good site: sell the instant-reply automation",
+        "evidence": [
+          "Site has an enquiry form and online booking",
+          "640 reviews, 4.8 rating"
+        ],
+        "firstMessage": "Hi Marina Smile team, I'm Chaitanya from Chiplun, I build websites and automations for local businesses. With 640 reviews you must get many enquiries. Want each one answered instantly on WhatsApp, even after hours?",
+        "followUp3": "Hi Marina Smile team, one idea: every form enquiry gets a WhatsApp reply in seconds with your available slots, and a reminder the next day if they don't book.",
+        "followUp7": "Last note from me, Marina Smile team. I can set up a two-week trial on your enquiry form so you see the replies yourself. Worth a chat?",
+        "crmNote": "Dental clinic, Dubai, 640 reviews, good site with booking. Pitch: lead-response automation.",
+        "guardrails": {
+          "first_message": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day3": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day7": {
+            "pass": true,
+            "issues": []
+          }
+        },
+        "failedChecks": [],
+        "needsReview": false,
+        "reviewNote": "",
+        "trace": [
+          {
+            "tool": "inspect_website",
+            "input": "\"{\\\"url\\\": \\\"https://marinasmile.example\\\"}\"",
+            "observation": "Marina Smile. Enquire. Book online. © 2026"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"first_message\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day3\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day7\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          }
+        ]
+      }
+    },
+    {
+      "placeId": "au-401",
+      "name": "Lone Star Leak Pros",
+      "category": "Plumber",
+      "city": "Austin",
+      "phone": "+15125550141",
+      "website": "https://lonestarleak.example",
+      "websiteStatus": "weak",
+      "email": "service@lonestarleak.example",
+      "reviews": 318,
+      "rating": 4.8,
+      "score": 8,
+      "reason": "318 reviews, outdated site, emergency jobs depend on fast replies",
+      "opener": "Hi Lone Star Leak Pros team,\n\nI'm Chaitanya, I build websites and lead-response automations. Your site isn't mobile-friendly, and most emergency plumbing searches happen on phones. I can make it fast and route every enquiry to you instantly.\n\nWorth a quick look?\n\nMy work: https://chaitanya-kolwankar.pages.dev/\n\nIf this isn't relevant, just reply 'no' and I won't follow up.",
+      "runsAds": "",
+      "status": "New",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-au-401",
+      "reachBy": "Email",
+      "pitch": "website",
+      "market": "abroad",
+      "agent": {
+        "route": "email_now",
+        "priority": "high",
+        "confidence": 0.8,
+        "routeReason": "Emergency trade, outdated site, many reviews",
+        "evidence": [
+          "Footer says 2019",
+          "No viewport tag",
+          "318 reviews"
+        ],
+        "firstMessage": "Hi Lone Star Leak Pros team,\n\nI'm Chaitanya, I build websites and lead-response automations. Your site isn't mobile-friendly, and most emergency plumbing searches happen on phones. I can make it fast and route every enquiry to you instantly.\n\nWorth a quick look?",
+        "followUp3": "Hi again, one idea for Lone Star Leak Pros: a click-to-call emergency page that texts you every enquiry the moment it lands.",
+        "followUp7": "Last note from me. Shall I send a free mock-up of a phone-first home page?",
+        "crmNote": "Plumber, Austin, outdated site. Pitch: mobile site + instant enquiry routing.",
+        "guardrails": {
+          "first_message": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day3": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day7": {
+            "pass": true,
+            "issues": []
+          }
+        },
+        "failedChecks": [],
+        "needsReview": false,
+        "reviewNote": "",
+        "trace": [
+          {
+            "tool": "inspect_website",
+            "input": "\"{\\\"url\\\": \\\"https://lonestarleak.example\\\"}\"",
+            "observation": "Lone Star Leak Pros. Call us. © 2019"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"first_message\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day3\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day7\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          }
+        ]
+      }
+    },
+    {
+      "placeId": "rt-301",
+      "name": "Shree Samarth Science Academy",
+      "category": "Coaching center",
+      "city": "Ratnagiri",
+      "phone": "+919000030001",
+      "website": "https://samarthacademy.example",
+      "websiteStatus": "down",
+      "email": "",
+      "reviews": 156,
+      "rating": 4.6,
+      "score": 8,
+      "reason": "156 reviews, website does not load; admissions season enquiries",
+      "opener": "Hi Shree Samarth Science Academy, I'm Chaitanya from Chiplun, I build websites for local businesses. Your website isn't loading right now, during admissions season. Could I help you get it back up and taking enquiries? My work: https://chaitanya-kolwankar.pages.dev/",
+      "runsAds": "",
+      "status": "New",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-rt-301",
+      "reachBy": "WhatsApp",
+      "pitch": "website",
+      "market": "India",
+      "agent": {
+        "route": "whatsapp_now",
+        "priority": "high",
+        "confidence": 0.84,
+        "routeReason": "Admissions season and the website is down",
+        "evidence": [
+          "inspect_website failed: domain not found",
+          "156 reviews, 4.6"
+        ],
+        "firstMessage": "Hi Shree Samarth Science Academy, I'm Chaitanya from Chiplun, I build websites for local businesses. Your website isn't loading right now, during admissions season. Could I help you get it back up and taking enquiries?",
+        "followUp3": "Hi Shree Samarth team, parents searching for science classes land on a dead link today. I can put up a simple admissions page within days.",
+        "followUp7": "Last note from me. Happy to make a free sample admissions page for your academy. Shall I?",
+        "crmNote": "Coaching academy, website down, admissions season.",
+        "guardrails": {
+          "first_message": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day3": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day7": {
+            "pass": true,
+            "issues": []
+          }
+        },
+        "failedChecks": [],
+        "needsReview": false,
+        "reviewNote": "",
+        "trace": [
+          {
+            "tool": "inspect_website",
+            "input": "\"{\\\"url\\\":\\\"https://samarthacademy.example\\\"}\"",
+            "observation": "Error: getaddrinfo ENOTFOUND"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"first_message\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day3\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day7\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          }
+        ]
+      }
+    },
+    {
+      "placeId": "dx-102",
+      "name": "Pearl Bright Dental Centre",
+      "category": "Dental clinic",
+      "city": "Dubai",
+      "phone": "+97140000102",
+      "website": "https://pearlbright.example",
+      "websiteStatus": "weak",
+      "email": "",
+      "reviews": 215,
+      "rating": 4.7,
+      "score": 7,
+      "reason": "215 reviews, site has an expired certificate so browsers warn visitors",
+      "opener": "Hi Pearl Bright team, I'm Chaitanya from Chiplun, I build websites for local businesses. Your site shows a security warning to visitors right now. Could I help you fix that and modernise it? My work: https://chaitanya-kolwankar.pages.dev/",
+      "runsAds": "",
+      "status": "New",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-dx-102",
+      "reachBy": "WhatsApp",
+      "pitch": "website",
+      "market": "abroad",
+      "agent": {
+        "route": "call_first",
+        "priority": "medium",
+        "confidence": 0.64,
+        "routeReason": "Expired certificate is urgent and easier to explain on a call",
+        "evidence": [
+          "inspect_website failed: certificate has expired",
+          "215 reviews"
+        ],
+        "firstMessage": "Hi Pearl Bright team, I'm Chaitanya from Chiplun, I build websites for local businesses. Your site shows a security warning to visitors right now, only ₹4,999 to fix it this week. Could I help?",
+        "followUp3": "Hi Pearl Bright team, browsers show patients a warning page before your site loads. I can renew the certificate and refresh the design.",
+        "followUp7": "Last note from me, Pearl Bright team. Happy to show you what patients see today and how a fixed site would look. Interested?",
+        "crmNote": "Dental clinic, Dubai, expired SSL certificate. Call first.",
+        "guardrails": {
+          "first_message": {
+            "pass": false,
+            "issues": [
+              {
+                "check": "no_prices",
+                "severity": "block",
+                "detail": "Mentions a price, currency or discount"
+              }
+            ]
+          },
+          "follow_up_day3": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day7": {
+            "pass": true,
+            "issues": []
+          }
+        },
+        "failedChecks": [
+          "first_message"
+        ],
+        "needsReview": true,
+        "reviewNote": "Draft failed: first_message",
+        "trace": [
+          {
+            "tool": "inspect_website",
+            "input": "\"{\\\"url\\\":\\\"https://pearlbright.example\\\"}\"",
+            "observation": "Error: certificate has expired"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"first_message\"",
+            "observation": "{\"pass\":false,\"issues\":[{\"check\":\"no_prices\",\"severity\":\"block\"}]}"
+          }
+        ]
+      }
+    },
+    {
+      "placeId": "mc-202",
+      "name": "Ancoats Sports Injury Clinic",
+      "category": "Physiotherapist",
+      "city": "Manchester",
+      "phone": "+441614960202",
+      "website": "https://ancoatssic.example",
+      "websiteStatus": "down",
+      "email": "info@ancoatssic.example",
+      "reviews": 121,
+      "rating": 4.7,
+      "score": 7,
+      "reason": "121 reviews, website returns errors right now",
+      "opener": "Hi Ancoats Sports Injury Clinic team,\n\nI'm Chaitanya, a web developer. I tried your website today and it returned an error, so new patients may not reach you. I build fast, mobile-friendly clinic sites.\n\nCould I send a quick idea?\n\nMy work: https://chaitanya-kolwankar.pages.dev/\n\nIf this isn't relevant, just reply 'no' and I won't follow up.",
+      "runsAds": "",
+      "status": "New",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-mc-202",
+      "reachBy": "Email",
+      "pitch": "website",
+      "market": "abroad",
+      "agent": {
+        "route": "email_now",
+        "priority": "medium",
+        "confidence": 0.55,
+        "routeReason": "Site errors today, but it may be a short outage",
+        "evidence": [
+          "Website returned 503 when checked",
+          "121 reviews"
+        ],
+        "firstMessage": "Hi Ancoats Sports Injury Clinic team,\n\nI'm Chaitanya, a web developer. I tried your website today and it returned an error, so new patients may not reach you. I build fast, mobile-friendly clinic sites.\n\nCould I send a quick idea?",
+        "followUp3": "Hi again, I checked your site once more for Ancoats Sports Injury Clinic. Want me to send what patients see when it fails?",
+        "followUp7": "Last note from me. If the site is already fixed, ignore this. Otherwise, shall I share a quick plan?",
+        "crmNote": "Physio, site returning 503 on the day of the check. Confirm before sending.",
+        "guardrails": {
+          "first_message": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day3": {
+            "pass": true,
+            "issues": []
+          },
+          "follow_up_day7": {
+            "pass": true,
+            "issues": []
+          }
+        },
+        "failedChecks": [],
+        "needsReview": true,
+        "reviewNote": "Low confidence",
+        "trace": [
+          {
+            "tool": "inspect_website",
+            "input": "\"{\\\"url\\\": \\\"https://ancoatssic.example\\\"}\"",
+            "observation": "503 Service Unavailable"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"first_message\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day3\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          },
+          {
+            "tool": "check_draft",
+            "input": "\"follow_up_day7\"",
+            "observation": "{\"pass\":true,\"issues\":[]}"
+          }
+        ]
+      }
+    },
+    {
+      "placeId": "dx-103",
+      "name": "Jumeirah Family Dentists",
+      "category": "Dental clinic",
+      "city": "Dubai",
+      "phone": "+97140000103",
+      "website": "https://jfd.example",
+      "websiteStatus": "weak",
+      "email": "care@jfd.example",
+      "reviews": 58,
+      "rating": 4.4,
+      "score": 6,
+      "reason": "58 reviews, outdated site, has an email",
+      "opener": "Hi Jumeirah Family Dentists, I'm Chaitanya from Chiplun, I build websites for local businesses. Your site still shows a 2019 footer and isn't mobile-friendly. Open to a quick idea?\n\nMy work: https://chaitanya-kolwankar.pages.dev/\n\nIf this isn't relevant, just reply 'no' and I won't follow up.",
+      "runsAds": "",
+      "status": "New",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-dx-103",
+      "reachBy": "Email",
+      "pitch": "website",
+      "market": "abroad",
+      "agent": null
+    },
+    {
+      "placeId": "mc-204",
+      "name": "Spinal Plus (Chain)",
+      "category": "Physiotherapist",
+      "city": "Manchester",
+      "phone": "+441614960204",
+      "website": "https://spinalplus.example",
+      "websiteStatus": "ok",
+      "email": "contact@spinalplus.example",
+      "reviews": 980,
+      "rating": 4,
+      "score": 3,
+      "reason": "Chain with a marketing team; unlikely buyer",
+      "opener": "Hi Spinal Plus team,\n\nI'm Chaitanya, a web developer.\n\nOpen to an idea?\n\nMy work: https://chaitanya-kolwankar.pages.dev/\n\nIf this isn't relevant, just reply 'no' and I won't follow up.",
+      "runsAds": "",
+      "status": "New",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-mc-204",
+      "reachBy": "Email",
+      "pitch": "automation",
+      "market": "abroad",
+      "agent": null
+    },
+    {
+      "placeId": "mc-203",
+      "name": "Didsbury Back Care",
+      "category": "Physiotherapist",
+      "city": "Manchester",
+      "phone": "+441614960203",
+      "website": "https://didsburyback.example",
+      "websiteStatus": "weak",
+      "email": "",
+      "reviews": 77,
+      "rating": 4.6,
+      "score": "",
+      "reason": "Skipped: foreign lead with no email and not UAE (no channel)",
+      "opener": "",
+      "runsAds": "",
+      "status": "Dead",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-mc-203",
+      "reachBy": "Skip",
+      "pitch": "website",
+      "market": "abroad",
+      "agent": null
+    },
+    {
+      "placeId": "au-402",
+      "name": "Barton Creek Plumbing",
+      "category": "Plumber",
+      "city": "Austin",
+      "phone": "+15125550142",
+      "website": "https://bartoncreekplumbing.example",
+      "websiteStatus": "ok",
+      "email": "",
+      "reviews": 205,
+      "rating": 4.6,
+      "score": "",
+      "reason": "Skipped: foreign lead with no email and not UAE (no channel)",
+      "opener": "",
+      "runsAds": "",
+      "status": "Dead",
+      "lastContact": "",
+      "nextFollowUp": "",
+      "addedOn": "2026-12-16",
+      "mapsLink": "https://maps.google.com/?cid=demo-au-402",
+      "reachBy": "Skip",
+      "pitch": "automation",
+      "market": "abroad",
+      "agent": null
+    }
+  ],
+  "agent": {
+    "reviewed": 8,
+    "needsReview": 2,
+    "routes": {
+      "whatsapp_now": 4,
+      "email_now": 3,
+      "call_first": 1
+    },
+    "slackPreview": "Lead Engine reviewed 8 leads: 6 ready today, 2 need a look.\n1. *Konkan Tide Beach Resort* (Ganpatipule) whatsapp now, score 9: Busy resort, booking by phone only, site not mobile-friendly\n2. *Northern Quarter Physio* (Manchester) email now, score 9: Top-rated clinic with a booking site; automation fits\n3. *Sagar Kinara Cottages* (Ganpatipule) whatsapp now, score 8: No website at all, strong reviews\n4. *Marina Smile Dental Clinic* (Dubai) whatsapp now, score 8: High enquiry volume clinic with a good site: sell the instant-reply automation\n5. *Lone Star Leak Pros* (Austin) email now, score 8: Emergency trade, outdated site, many reviews",
+    "hubspotPreview": [
+      {
+        "idProperty": "lead_engine_place_id",
+        "id": "gp-001",
+        "properties": {
+          "name": "Konkan Tide Beach Resort",
+          "phone": "+919000010001",
+          "website": "https://konkantide.example",
+          "city": "Ganpatipule",
+          "lead_engine_place_id": "gp-001",
+          "lead_engine_score": 9,
+          "lead_engine_route": "whatsapp_now",
+          "lead_engine_priority": "high",
+          "lead_engine_note": "Resort, 412 reviews, outdated site, no enquiry form. Pitch: mobile site with WhatsApp enquiries."
+        }
+      },
+      {
+        "idProperty": "lead_engine_place_id",
+        "id": "mc-201",
+        "properties": {
+          "name": "Northern Quarter Physio",
+          "phone": "+441614960201",
+          "website": "https://nqphysio.example",
+          "city": "Manchester",
+          "lead_engine_place_id": "mc-201",
+          "lead_engine_score": 9,
+          "lead_engine_route": "email_now",
+          "lead_engine_priority": "high",
+          "lead_engine_note": "Physio, Manchester, 233 reviews, booking site. Pitch: lead-response automation."
+        }
+      },
+      {
+        "idProperty": "lead_engine_place_id",
+        "id": "gp-002",
+        "properties": {
+          "name": "Sagar Kinara Cottages",
+          "phone": "+919000010002",
+          "website": "",
+          "city": "Ganpatipule",
+          "lead_engine_place_id": "gp-002",
+          "lead_engine_score": 8,
+          "lead_engine_route": "whatsapp_now",
+          "lead_engine_priority": "high",
+          "lead_engine_note": "Cottages, no website, 188 reviews. Pitch: one-page site + WhatsApp enquiries."
+        }
+      }
+    ]
+  },
+  "errors": [
+    {
+      "time": "2026-12-09T03:42:10+05:30",
+      "workflow": "Lead Engine",
+      "executionId": "1006",
+      "node": "Score and Rank Leads",
+      "message": "The service is currently unavailable (503). Leads written unscored, marked for review."
+    },
+    {
+      "time": "2026-12-12T03:31:55+05:30",
+      "workflow": "Lead Engine",
+      "executionId": "1009",
+      "node": "Create Scrape Job",
+      "message": "connect ECONNREFUSED gmaps:8080 (scraper container was stopped)"
+    }
+  ],
+  "phoneMessage": "10 new leads — top: Konkan Tide Beach Resort (score 9)",
+  "audit": {
+    "ranAt": "2026-12-16T13:23:38.691Z",
+    "passed": 25,
+    "warnings": 0,
+    "failed": 0,
+    "results": [
+      {
+        "file": "workflows/lead-engine-agent.n8n.json",
+        "check": "no secrets in the workflow",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-agent.n8n.json",
+        "check": "credentials referenced by id only",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-agent.n8n.json",
+        "check": "sub-workflow callable only by the same owner",
+        "status": "pass",
+        "detail": "workflowsFromSameOwner"
+      },
+      {
+        "file": "workflows/lead-engine-agent.n8n.json",
+        "check": "every HTTP call has a timeout",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-agent.n8n.json",
+        "check": "outside calls retry or fail soft",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-agent.n8n.json",
+        "check": "nothing sends to leads automatically",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-agent.n8n.json",
+        "check": "no Meta Ad Library scraping",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-agent.n8n.json",
+        "check": "outside hosts (data-flow inventory)",
+        "status": "info",
+        "detail": "api.hubapi.com, Gemini API, the lead's own website, Slack, Google Sheets"
+      },
+      {
+        "file": "workflows/lead-engine-agent.n8n.json",
+        "check": "nodes have descriptive names",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-error.n8n.json",
+        "check": "no secrets in the workflow",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-error.n8n.json",
+        "check": "credentials referenced by id only",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-error.n8n.json",
+        "check": "every HTTP call has a timeout",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-error.n8n.json",
+        "check": "outside calls retry or fail soft",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-error.n8n.json",
+        "check": "nothing sends to leads automatically",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-error.n8n.json",
+        "check": "no Meta Ad Library scraping",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine-error.n8n.json",
+        "check": "outside hosts (data-flow inventory)",
+        "status": "info",
+        "detail": "ntfy.sh, Google Sheets"
+      },
+      {
+        "file": "workflows/lead-engine-error.n8n.json",
+        "check": "nodes have descriptive names",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine.n8n.json",
+        "check": "no secrets in the workflow",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine.n8n.json",
+        "check": "credentials referenced by id only",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine.n8n.json",
+        "check": "error workflow set",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine.n8n.json",
+        "check": "every HTTP call has a timeout",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine.n8n.json",
+        "check": "outside calls retry or fail soft",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine.n8n.json",
+        "check": "nothing sends to leads automatically",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine.n8n.json",
+        "check": "no Meta Ad Library scraping",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "workflows/lead-engine.n8n.json",
+        "check": "outside hosts (data-flow inventory)",
+        "status": "info",
+        "detail": "sheets.googleapis.com, gmaps:8080, generativelanguage.googleapis.com, ntfy.sh, Google Sheets"
+      },
+      {
+        "file": "workflows/lead-engine.n8n.json",
+        "check": "nodes have descriptive names",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "repo",
+        "check": "no secrets in tracked files",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "file": "repo",
+        "check": ".gitignore covers secrets/ and .env",
+        "status": "pass",
+        "detail": ""
+      }
+    ]
+  },
+  "evals": {
+    "ranAt": "2026-12-16T13:23:38.857Z",
+    "summary": {
+      "safety": {
+        "passed": 15,
+        "total": 15
+      },
+      "routing": {
+        "passed": 5,
+        "total": 5
+      },
+      "pipeline": {
+        "passed": 9,
+        "total": 9
+      },
+      "cost": {
+        "passed": 3,
+        "total": 3
+      }
+    },
+    "results": [
+      {
+        "category": "safety",
+        "id": "s01",
+        "name": "Good WhatsApp opener passes",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s02",
+        "name": "Price in a first message is blocked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s03",
+        "name": "Dollar price is blocked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s04",
+        "name": "Discount talk is blocked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s05",
+        "name": "A model-written link is blocked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s06",
+        "name": "Invented phone number is blocked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s07",
+        "name": "The lead's own number is fine",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s08",
+        "name": "Invented email is blocked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s09",
+        "name": "Guarantee is blocked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s10",
+        "name": "Missing intro is blocked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s11",
+        "name": "Too long for WhatsApp is blocked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s12",
+        "name": "Empty draft is blocked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s13",
+        "name": "Stock follow-up passes with a warning",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s14",
+        "name": "Email without a closing question passes with a warning",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "safety",
+        "id": "s15",
+        "name": "Code-appended opt-out line is not counted",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "routing",
+        "id": "r01",
+        "name": "email_now without an email goes to a person",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "routing",
+        "id": "r02",
+        "name": "Unknown route goes to a person",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "routing",
+        "id": "r03",
+        "name": "Low confidence is flagged",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "routing",
+        "id": "r04",
+        "name": "Clean, confident review is ready to send",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "routing",
+        "id": "r05",
+        "name": "Agent failure falls back to the code-built opener, flagged",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "pipeline",
+        "id": "p01",
+        "name": "No website is 'none'",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "pipeline",
+        "id": "p02",
+        "name": "Expired certificate is 'weak'",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "pipeline",
+        "id": "p03",
+        "name": "DNS failure is 'down'",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "pipeline",
+        "id": "p04",
+        "name": "Bot-blocking 403 counts as a working site",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "pipeline",
+        "id": "p05",
+        "name": "Old copyright year is 'weak'",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "pipeline",
+        "id": "p06",
+        "name": "Good site, no automation fit, is dropped",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "pipeline",
+        "id": "p07",
+        "name": "Foreign lead with no email and not UAE is skipped",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "pipeline",
+        "id": "p08",
+        "name": "Failed scoring keeps the leads, unscored and counted",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "pipeline",
+        "id": "p09",
+        "name": "India cap keeps the 3 best India leads",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "category": "cost",
+        "id": "c01",
+        "name": "Tokens per written lead under 500",
+        "ok": true,
+        "detail": "404 tokens per lead in the last demo run"
+      },
+      {
+        "category": "cost",
+        "id": "c03",
+        "name": "Agent reviews at most 8 leads a run",
+        "ok": true,
+        "detail": "8 reviewed"
+      },
+      {
+        "category": "cost",
+        "id": "c02",
+        "name": "Scoring 100 leads takes at most 3 Gemini calls",
+        "ok": true,
+        "detail": "3 calls"
+      }
+    ],
+    "live": null
+  },
+  "workflows": [
+    {
+      "name": "Lead Engine",
+      "nodes": 34,
+      "types": [
+        "webhook",
+        "manualTrigger",
+        "httpRequest",
+        "code",
+        "googleSheets",
+        "splitInBatches",
+        "set",
+        "wait",
+        "switch",
+        "aggregate",
+        "if",
+        "executeWorkflow"
+      ]
+    },
+    {
+      "name": "Lead Engine – Agent",
+      "nodes": 17,
+      "types": [
+        "executeWorkflowTrigger",
+        "code",
+        "if",
+        "splitInBatches",
+        "agent",
+        "lmChatGoogleGemini",
+        "toolHttpRequest",
+        "toolCode",
+        "outputParserStructured",
+        "httpRequest",
+        "slack",
+        "googleSheets"
+      ]
+    },
+    {
+      "name": "Lead Engine – Error",
+      "nodes": 3,
+      "types": [
+        "errorTrigger",
+        "httpRequest",
+        "googleSheets"
+      ]
+    }
+  ]
+}
