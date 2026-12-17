@@ -4,6 +4,8 @@
 
 Self-hosted n8n in Docker, an open-source Google Maps scraper, Gemini, Google Sheets, a phone notification, and a React dashboard on top. Nothing in this repo ever sends a message to a lead.
 
+**Run it:** `npm install && npm run check && npm run dashboard` shows the whole system on recorded data, no keys needed ([Quick start](#quick-start-no-keys-needed)). For live runs, see [Run it for real](#run-it-for-real). **Bring your own API keys and sheet**: copy `.env.example` to `.env` and fill in your own Gemini key and Google Sheet ID.
+
 ```mermaid
 flowchart LR
     A([Run icon or<br/>Manual Trigger]) --> B[Pick 5 queries<br/>1 local + 4 abroad]
@@ -100,8 +102,8 @@ sequenceDiagram
 Everything below runs on recorded data, so you can see the whole system in a minute without Docker, n8n or any API key.
 
 ```bash
-git clone https://github.com/Chaitanya-Kolwankar/LeadScrapper.git
-cd LeadScrapper
+git clone https://github.com/Chaitanya-Kolwankar/lead-engine.git
+cd lead-engine
 npm install
 npm run check          # build workflows, audit them, run the demo, run the evals
 npm run dashboard      # first time: cd dashboard && npm install
